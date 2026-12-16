@@ -41,7 +41,12 @@ function createMainWindow(): void {
     webPreferences: { preload, sandbox: false, contextIsolation: true }
   })
   mainWindow.once('ready-to-show', () => mainWindow?.show())
-  mainWindow.on('closed', () => (mainWindow = null))
+  mainWindow.on('closed', () => {
+    mainWindow = null
+    // The overlay is also a window, so 'window-all-closed' never fires while it
+    // exists: quit when the main window closes (macOS keeps running, as usual).
+    if (process.platform !== 'darwin') app.quit()
+  })
   loadEntry(mainWindow, 'renderer')
 }
 
@@ -128,11 +133,11 @@ void app.whenReady().then(() => {
   createMainWindow()
   createOverlayWindow()
 
+  // macOS Dock click: bring back whichever window is gone (the overlay may still exist).
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow()
-      createOverlayWindow()
-    }
+    if (!mainWindow) createMainWindow()
+    else mainWindow.show()
+    if (!overlayWindow) createOverlayWindow()
   })
 })
 
