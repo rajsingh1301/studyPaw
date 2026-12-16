@@ -15,7 +15,11 @@ export const SettingsSchema = z.object({
       barkVolume: z.number().min(0).max(1).default(0.6),
       /** Animations only, no sound. */
       visualOnly: z.boolean().default(false),
-      corner: z.enum(['topLeft', 'topRight', 'bottomLeft', 'bottomRight']).default('bottomRight')
+      corner: z.enum(['topLeft', 'topRight', 'bottomLeft', 'bottomRight']).default('bottomRight'),
+      /** Overlay window size in px (square). */
+      size: z.number().int().min(100).max(300).default(160),
+      /** Show the pet overlay at all. */
+      visible: z.boolean().default(true)
     })
     .prefault({}),
   detection: z
