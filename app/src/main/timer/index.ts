@@ -85,7 +85,13 @@ export function initTimer(): void {
   ipcMain.handle(IPC.timer.pause, () => (engine?.pause(), getTimerState()))
   ipcMain.handle(IPC.timer.resume, () => (engine?.resume(), getTimerState()))
   ipcMain.handle(IPC.timer.skip, () => (engine?.skip(), getTimerState()))
-  ipcMain.handle(IPC.timer.reset, () => (engine?.stop(), getTimerState()))
+  ipcMain.handle(IPC.timer.reset, () => {
+    engine?.stop()
+    // Test mode only lasts for one run; back to the real lengths when stopped.
+    testMode = false
+    engine?.setDurations(durationsFrom(getSettings()))
+    return getTimerState()
+  })
 
   setInterval(() => engine?.tick(), 1000)
 }
