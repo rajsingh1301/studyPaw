@@ -28,6 +28,20 @@ export function matchesTerm(text: string, term: string): boolean {
   }
 }
 
+/**
+ * Key for caching/allowing a title: drops things that change while the page
+ * stays the same — leading notification counts like "(3) ", spinner and other
+ * symbol characters — and collapses whitespace.
+ */
+export function normalizeTitle(title: string): string {
+  return title
+    .replace(/^\s*[([]\d+\+?[)\]]\s*/u, '')
+    .replace(/[\p{So}\p{Sk}\u2800-\u28FF]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
 const BROWSERS = ['chrome', 'edge', 'firefox', 'safari', 'brave', 'opera', 'arc', 'vivaldi', 'chromium']
 
 /** Web browsers show any site in their title, so the blocklist must win there. */
@@ -51,8 +65,9 @@ export type ListVerdict = Omit<ClassifiedWindow, 'window'> & { matched?: string 
  *  5. Allowlist matches a browser title (e.g. "Essay - Google Docs") -> focus (allowlist)
  *  6. Otherwise (e.g. a generic browser tab)                      -> unknown  (default): ask the AI
  */
+/** `sessionAllowed` holds normalizeTitle() keys. */
 export function classifyByLists(win: WindowInfo, lists: Lists, sessionAllowed: ReadonlySet<string>): ListVerdict {
-  if (sessionAllowed.has(win.title)) return { classification: 'focus', source: 'override' }
+  if (sessionAllowed.has(normalizeTitle(win.title))) return { classification: 'focus', source: 'override' }
 
   const appAllow =
     firstMatch(win.app, lists.allowlist) ?? (isBrowser(win.app) ? undefined : firstMatch(win.title, lists.allowlist))

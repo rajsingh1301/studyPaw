@@ -4,7 +4,7 @@ import { IPC } from '@shared/ipc'
 import type { Classification, ClassifiedWindow, WindowInfo } from '@shared/types'
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
-import { classifyByLists } from './classify'
+import { classifyByLists, normalizeTitle } from './classify'
 
 // Distraction detection (feature 3). During study phases only, reads the active window every second and
 // emits WindowInfo ('detection:window') and its ClassifiedWindow
@@ -53,14 +53,15 @@ export function setUnknownClassifier(fn: UnknownClassifier): void {
  * miss. Returns undefined while the first answer is pending.
  */
 function lookupUnknown(win: WindowInfo): Classification | undefined {
-  const cached = aiCache.get(win.title)
+  const key = normalizeTitle(win.title)
+  const cached = aiCache.get(key)
   const fresh = cached && (cached.verdict !== 'unknown' || Date.now() - cached.at < UNKNOWN_RETRY_MS)
-  if (fresh || pending.has(win.title)) return cached?.verdict
-  pending.add(win.title)
+  if (fresh || pending.has(key)) return cached?.verdict
+  pending.add(key)
   classifyUnknown(win)
     .catch((): Classification => 'unknown')
-    .then((verdict) => aiCache.set(win.title, { verdict, at: Date.now() }))
-    .finally(() => pending.delete(win.title))
+    .then((verdict) => aiCache.set(key, { verdict, at: Date.now() }))
+    .finally(() => pending.delete(key))
   return cached?.verdict
 }
 
@@ -68,7 +69,7 @@ function lookupUnknown(win: WindowInfo): Classification | undefined {
 
 /** Treat this exact title as focus until the next study session starts. */
 export function allowForSession(title: string): void {
-  sessionAllowed.add(title)
+  sessionAllowed.add(normalizeTitle(title))
 }
 
 /** New study session: forget overrides, AI verdicts and the last window. */
