@@ -62,6 +62,19 @@ export function PetSettings({ settings }: { settings: Settings }) {
       </label>
 
       <label className="pet-row">
+        <span>
+          Always show
+          <small className="muted"> — otherwise the pet hides while the timer is stopped</small>
+        </span>
+        <input
+          type="checkbox"
+          checked={pet.alwaysShow}
+          disabled={!pet.visible}
+          onChange={(e) => save({ alwaysShow: e.target.checked })}
+        />
+      </label>
+
+      <label className="pet-row">
         <span>Corner</span>
         <select value={pet.corner} onChange={(e) => save({ corner: e.target.value as PetValues['corner'] })}>
           {(Object.keys(CORNERS) as PetValues['corner'][]).map((c) => (
@@ -136,7 +149,10 @@ export function PetSettings({ settings }: { settings: Settings }) {
             ))}
           </span>
         </div>
-        <p className="muted">Preview only — the pet's real mood and accessories will override these.</p>
+        <p className="muted">
+          Preview only — the pet's real mood and accessories will override these. While the timer is stopped the pet
+          is hidden, so turn on "Always show" to preview.
+        </p>
       </details>
     </fieldset>
   )
