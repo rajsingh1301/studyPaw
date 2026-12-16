@@ -1,8 +1,10 @@
 {
   "name": "studypaw",
+  "productName": "StudyPaw",
   "version": "0.1.0",
   "private": true,
-  "description": "StudyPaw — a desktop study companion pet",
+  "description": "StudyPaw \u2014 a desktop study companion pet",
+  "author": "StudyPaw",
   "main": "./out/main/index.js",
   "type": "module",
   "scripts": {
@@ -11,13 +13,13 @@
     "preview": "electron-vite preview",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web"
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "fetch:win-binary": "node scripts/fetch-win-binary.mjs",
+    "build:win": "npm run build && npm run fetch:win-binary && electron-builder --win --x64"
   },
   "dependencies": {
+    "@mapbox/node-pre-gyp": "^2.0.3",
     "get-windows": "^10.0.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "recharts": "^3.11.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -26,7 +28,11 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
   }
