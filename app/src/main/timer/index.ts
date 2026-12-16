@@ -1,13 +1,97 @@
-import type { TimerState } from '@shared/types'
+import { ipcMain, Notification } from 'electron'
+import { randomUUID } from 'node:crypto'
+import { IPC } from '@shared/ipc'
+import type { Settings } from '@shared/settings'
+import type { TimerPhase, TimerState } from '@shared/types'
+import { bus } from '../eventBus'
+import { getSettings } from '../settings/store'
+import { TimerEngine, type PhaseChange, type TimerDurations } from './engine'
 
-// Placeholder: Pomodoro timer (feature 1). Owned folder: app/src/main/timer
+// Pomodoro timer (feature 1). Runs in the main process; emits TimerState on
+// the bus ('timer:state', forwarded to IPC timer:state) every second and on
+// every phase change.
 
-let state: TimerState = { phase: 'idle', remainingMs: 0, sessionNumber: 1 }
+/** Argument of the timer:start IPC call. */
+export interface StartOptions {
+  /** Every phase lasts 1 minute — for trying the app out quickly. */
+  testMode?: boolean
+}
+
+const MINUTE = 60_000
+const TEST_MODE_MS = MINUTE
+
+let engine: TimerEngine | null = null
+let testMode = false
+/** Id of the current (or just finished) study session; breaks keep the id of the study before them. */
+let sessionId = randomUUID()
+
+function durationsFrom(settings: Settings): TimerDurations {
+  const t = settings.timer
+  return {
+    studyMs: testMode ? TEST_MODE_MS : t.studyMinutes * MINUTE,
+    breakMs: testMode ? TEST_MODE_MS : t.breakMinutes * MINUTE,
+    longBreakMs: testMode ? TEST_MODE_MS : t.longBreakMinutes * MINUTE,
+    sessionsBeforeLongBreak: t.sessionsBeforeLongBreak
+  }
+}
+
+const NOTIFY: Partial<Record<TimerPhase, { title: string; body: (s: TimerState) => string }>> = {
+  study: { title: 'Time to study! 📚', body: (s) => `Session ${s.sessionNumber} has started. Your pup is watching.` },
+  break: { title: 'Break time 🐾', body: () => 'Nice work! Stretch, drink some water.' },
+  longBreak: { title: 'Long break 🎉', body: () => 'You finished a full cycle. Take a proper rest.' }
+}
+
+function notify(change: PhaseChange, state: TimerState): void {
+  // Pausing/resuming/stopping are user actions in the app; only announce new phases.
+  if (change.from === 'paused' || change.to === 'paused' || change.to === 'idle') return
+  const msg = NOTIFY[change.to]
+  if (!msg || !Notification.isSupported()) return
+  new Notification({ title: msg.title, body: msg.body(state) }).show()
+}
+
+function onPhaseChange(change: PhaseChange, state: TimerState): void {
+  // A new study phase (not a resume) starts a new session.
+  if (change.to === 'study' && change.from !== 'paused') sessionId = randomUUID()
+  bus.emit('timer:phaseChanged', { from: change.from, to: change.to, sessionId })
+  notify(change, state)
+}
+
+function onState(state: TimerState): void {
+  bus.emit('timer:state', state)
+}
 
 export function getTimerState(): TimerState {
-  return state
+  return engine?.getState() ?? { phase: 'idle', remainingMs: 0, sessionNumber: 1 }
+}
+
+/** Id of the current study session (breaks report the session they follow). */
+export function getSessionId(): string {
+  return sessionId
 }
 
 export function initTimer(): void {
-  state = { phase: 'idle', remainingMs: 0, sessionNumber: 1 }
+  engine = new TimerEngine(durationsFrom(getSettings()), { onState, onPhaseChange })
+
+  bus.on('settings:changed', (settings) => engine?.setDurations(durationsFrom(settings)))
+
+  ipcMain.handle(IPC.timer.start, (_e, options?: StartOptions) => {
+    if (engine?.getState().phase === 'idle') {
+      testMode = Boolean(options?.testMode)
+      engine.setDurations(durationsFrom(getSettings()))
+    }
+    engine?.start()
+    return getTimerState()
+  })
+  ipcMain.handle(IPC.timer.pause, () => (engine?.pause(), getTimerState()))
+  ipcMain.handle(IPC.timer.resume, () => (engine?.resume(), getTimerState()))
+  ipcMain.handle(IPC.timer.skip, () => (engine?.skip(), getTimerState()))
+  ipcMain.handle(IPC.timer.reset, () => {
+    engine?.stop()
+    // Test mode only lasts for one run; back to the real lengths when stopped.
+    testMode = false
+    engine?.setDurations(durationsFrom(getSettings()))
+    return getTimerState()
+  })
+
+  setInterval(() => engine?.tick(), 1000)
 }

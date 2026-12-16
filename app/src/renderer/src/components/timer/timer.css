@@ -1,0 +1,51 @@
+.timer-panel {
+  max-width: 440px;
+  margin: 24px auto;
+  padding: 32px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 4px 24px rgba(80, 50, 20, 0.08);
+  text-align: center;
+  border-top: 6px solid #c9b49a;
+}
+.timer-panel.phase-study { border-top-color: #e07a5f; }
+.timer-panel.phase-break { border-top-color: #81b29a; }
+.timer-panel.phase-longBreak { border-top-color: #3d8bb5; }
+.timer-panel.phase-paused { border-top-color: #f2cc8f; }
+.timer-phase { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a6a; }
+.timer-countdown {
+  font-size: 88px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  margin: 8px 0;
+}
+.timer-session { color: #8a7a6a; margin-bottom: 24px; }
+.timer-controls { display: flex; gap: 10px; justify-content: center; }
+.btn {
+  font: inherit;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid #d9c6ad;
+  background: #fdf8f1;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: #f3e7d6; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: #e07a5f; border-color: #e07a5f; color: #fff; font-weight: 600; min-width: 100px; }
+.btn.primary:hover { background: #cf6a50; }
+.timer-testmode { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; font-size: 14px; color: #6b5c4d; }
+
+.timer-settings {
+  max-width: 480px;
+  border: 1px solid #e6d6c0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin: 0 0 24px;
+  background: #fff;
+}
+.timer-settings legend { font-weight: 600; padding: 0 6px; }
+.timer-settings-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+.timer-settings-row input { width: 72px; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid #d9c6ad; }
+.timer-settings-actions { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.timer-settings-error { color: #c0392b; font-size: 14px; }
