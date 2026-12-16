@@ -38,7 +38,22 @@ export const SettingsSchema = z.object({
       /** Whole words/phrases (case-insensitive) in titles/apps that count as focus. */
       allowlist: z
         .array(z.string())
-        .default(['Visual Studio Code', 'VS Code', 'Notion', 'Acrobat', 'Microsoft Word', 'Word', 'Google Docs']),
+        .default([
+          'Visual Studio Code',
+          'VS Code',
+          'Cursor',
+          'Xcode',
+          'Terminal',
+          'iTerm2',
+          'Warp',
+          'Windows Terminal',
+          'PowerShell',
+          'Notion',
+          'Acrobat',
+          'Microsoft Word',
+          'Word',
+          'Google Docs'
+        ]),
       /** Whole words/phrases (case-insensitive) in titles/apps that count as distraction. */
       blocklist: z
         .array(z.string())
