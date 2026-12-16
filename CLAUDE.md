@@ -14,7 +14,7 @@ A desktop study companion app (Windows first, macOS nice-to-have). A cute pet wa
 - `get-windows` (formerly `active-win`)
 - Recharts
 - zod
-- AI: Google Gemini API via the official `@google/genai` SDK, called **only** from `/backend`, in `backend/lib/ai.ts`, so the provider can be swapped later.
+- AI: Vercel AI Gateway via the AI SDK (`ai`), called **only** from `/backend`, in `backend/lib/ai.ts`, so the provider can be swapped later. On Vercel it authenticates with the project's OIDC token (no AI provider key).
 
 ## Features
 
@@ -31,8 +31,8 @@ A desktop study companion app (Windows first, macOS nice-to-have). A cute pet wa
 
 ## Rules
 
-- **No secrets in the app.** `GEMINI_API_KEY` lives only in backend env vars. The app calls the backend with an `X-App-Key` header.
-- **Privacy:** no screenshots; only window titles and task text leave the device; never send browsing history.
+- **No secrets in the app.** AI credentials live only on the backend (AI Gateway via Vercel OIDC). The app calls the backend with an `X-App-Key` header.
+- **Privacy:** no screenshots; only window titles and task text leave the device; never send browsing history. Use AI models with zero data retention and no training on prompts.
 - Bark volume is adjustable, and there is a visual-only mode.
 - **Folder ownership:**
   - `app/src/main/timer`
