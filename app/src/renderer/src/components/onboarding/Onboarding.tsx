@@ -133,7 +133,7 @@ export function Onboarding({ settings }: { settings: Settings }) {
           <>
             <h2 id="ob-title">Your privacy</h2>
             <div className="ob-privacy">
-              <strong>Only window titles and task text leave your PC, sent to Google Gemini for AI features. No screenshots.</strong>
+              <strong>Only window titles and task text leave your PC, sent to Groq and Google Gemini for AI features. No screenshots.</strong>
             </div>
             <ul className="ob-list small">
               <li>Your browsing history and page contents are never read or sent.</li>
