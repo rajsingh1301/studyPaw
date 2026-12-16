@@ -1,19 +1,24 @@
-import { GoogleGenAI } from '@google/genai'
+import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { z } from 'zod'
 
 /**
  * The ONLY module that talks to an AI provider. Endpoints call generateJson()
  * with a zod schema; swapping providers later means changing this file only.
  *
- * Provider: Google Gemini via the official @google/genai SDK, using the
- * Interactions API with JSON output mode (mime type application/json + a
- * response schema). store: false so prompts (window titles, task text) are not
- * kept server-side by the provider.
+ * Provider: Vercel AI Gateway through the AI SDK (plain "provider/model"
+ * strings). On Vercel it authenticates with the project's OIDC token, so no
+ * provider API key is needed; locally it uses VERCEL_OIDC_TOKEN from
+ * `vercel env pull` (or an AI_GATEWAY_API_KEY).
+ *
+ * Models (all with zero data retention and no training on prompts):
+ *   main:      anthropic/claude-haiku-5.5 — fast, cheap, good at classification
+ *   fallbacks: openai/gpt-5.4-nano, google/gemini-3.8-flash — other companies,
+ *              so one provider being busy doesn't stop the app
+ * Override with AI_GATEWAY_MODEL and AI_GATEWAY_FALLBACK_MODELS (comma-separated).
  */
 
-export const DEFAULT_MODEL = 'gemini-3.8-flash'
-/** Tried when the main model is overloaded (503) or rate-limited (429). */
-export const DEFAULT_FALLBACK_MODEL = 'gemini-3.6-flash'
+export const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5'
+export const DEFAULT_FALLBACK_MODELS = ['openai/gpt-5.4-nano', 'google/gemini-3.8-flash']
 
 export class AiRateLimitError extends Error {
   constructor(public retryAfterSeconds?: number) {
@@ -29,102 +34,75 @@ export class AiInvalidOutputError extends Error {
 
 export class AiConfigError extends Error {}
 
-/** One raw model call: returns the model's text output. Swappable for local mock runs. */
-export type ModelCaller = (req: { system: string; prompt: string; jsonSchema: object; model: string }) => Promise<string>
+/** One raw model call: returns the model's JSON text. Swappable for local mock runs. */
+export type ModelCaller = (req: { system: string; prompt: string; schema: z.ZodType; model: string }) => Promise<string>
 
-let client: GoogleGenAI | null = null
+/** Longest we wait for one call, including the gateway's own fallbacks. */
+const CALL_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 45_000
 
-const geminiCaller: ModelCaller = async ({ system, prompt, jsonSchema, model }) => {
-  const apiKey = process.env.GEMINI_API_KEY
-  if (!apiKey) throw new AiConfigError('GEMINI_API_KEY is not set')
-  client ??= new GoogleGenAI({ apiKey })
+function fallbackModels(): string[] {
+  const raw = process.env.AI_GATEWAY_FALLBACK_MODELS
+  return raw === undefined ? DEFAULT_FALLBACK_MODELS : raw.split(',').map((m) => m.trim()).filter(Boolean)
+}
 
-  const call = (m: string) =>
-    withTimeout(client!.interactions.create({
-      model: m,
-      system_instruction: system,
-      input: prompt,
-      store: false,
-      // Short structured answers don't need long reasoning; keeps latency down.
-      generation_config: { thinking_level: 'low' },
-      response_format: { type: 'text', mime_type: 'application/json', schema: jsonSchema }
-    }))
-
-  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL
+const gatewayCaller: ModelCaller = async ({ system, prompt, schema, model }) => {
+  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
+    throw new AiConfigError('No AI Gateway credentials: deploy on Vercel or set AI_GATEWAY_API_KEY / VERCEL_OIDC_TOKEN')
+  }
   try {
-    return (await call(model)).output_text ?? ''
+    const { output } = await generateText({
+      model,
+      system,
+      prompt,
+      output: Output.object({ schema }),
+      // Short structured answers don't need long reasoning; keeps latency and cost down.
+      reasoning: 'low',
+      maxRetries: 1,
+      timeout: CALL_TIMEOUT_MS,
+      providerOptions: { gateway: { models: fallbackModels() } }
+    })
+    return JSON.stringify(output)
   } catch (err) {
-    if (!isBusy(err)) throw err
-    if (fallback && fallback !== model) {
-      console.warn(`[ai] ${model} busy (${statusOf(err)}); trying ${fallback}`)
-      try {
-        return (await call(fallback)).output_text ?? ''
-      } catch (err2) {
-        if (isBusy(err2)) throw new AiRateLimitError(retryAfterFrom(err2) ?? retryAfterFrom(err))
-        throw err2
-      }
-    }
-    throw new AiRateLimitError(retryAfterFrom(err))
+    // Wrong shape: hand the raw text back so generateJson can retry with feedback.
+    if (NoObjectGeneratedError.isInstance(err)) return err.text ?? ''
+    const status = statusOf(err)
+    if (status === 429 || status === 503 || isTimeout(err)) throw new AiRateLimitError(retryAfterOf(err) ?? 30)
+    // 402: the AI Gateway credit is used up.
+    if (status === 402) throw new AiRateLimitError(24 * 3600)
+    if (status === 401 || status === 403) throw new AiConfigError(`AI Gateway refused the request (${status})`)
+    throw err
   }
 }
 
-/** Longest we wait for one model call before giving up (or trying the fallback model). */
-const CALL_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 35_000
-
-/** Gemini sometimes never answers when overloaded: treat that like "busy" (503). */
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(Object.assign(new Error('Gemini did not answer in time'), { status: 503 })), CALL_TIMEOUT_MS)
-  })
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+/** HTTP status from an AI SDK / gateway error, looking through retry wrappers. */
+function statusOf(err: unknown): number | undefined {
+  const seen = new Set<unknown>()
+  let e: unknown = err
+  while (e && typeof e === 'object' && !seen.has(e)) {
+    seen.add(e)
+    const status = (e as { statusCode?: number }).statusCode ?? (e as { status?: number }).status
+    if (typeof status === 'number') return status
+    e = (e as { lastError?: unknown }).lastError ?? (e as { cause?: unknown }).cause
+  }
+  return undefined
 }
 
-const statusOf = (err: unknown) => (err as { status?: number }).status
-
-/** Rate-limited (429) or overloaded (503): worth trying another model / later. */
-function isBusy(err: unknown): boolean {
-  const status = statusOf(err)
-  return status === 429 || status === 503
-}
-
-function retryAfterFrom(err: unknown): number | undefined {
-  const headers = (err as { headers?: Headers }).headers
-  const value = headers && typeof headers.get === 'function' ? headers.get('retry-after') : null
-  const seconds = value ? Number(value) : NaN
+function retryAfterOf(err: unknown): number | undefined {
+  const headers = (err as { responseHeaders?: Record<string, string> }).responseHeaders
+  const seconds = Number(headers?.['retry-after'])
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : undefined
 }
 
-let caller: ModelCaller = geminiCaller
+function isTimeout(err: unknown): boolean {
+  const name = (err as { name?: string }).name
+  return name === 'TimeoutError' || name === 'AbortError'
+}
+
+let caller: ModelCaller = gatewayCaller
 
 /** Replace the model call (local mock server only). */
 export function setModelCaller(fn: ModelCaller): void {
   caller = fn
-}
-
-// JSON Schema keywords Gemini's response schema supports (per the SDK docs).
-// Anything else (e.g. minLength) is dropped here; zod still enforces it after.
-const SUPPORTED = new Set([
-  '$id', '$defs', '$ref', '$anchor', 'type', 'format', 'title', 'description', 'enum', 'items',
-  'prefixItems', 'minItems', 'maxItems', 'minimum', 'maximum', 'anyOf', 'oneOf', 'properties',
-  'additionalProperties', 'required', 'propertyOrdering'
-])
-
-function stripUnsupported(node: unknown, isPropertyMap = false): unknown {
-  if (Array.isArray(node)) return node.map((n) => stripUnsupported(n))
-  if (!node || typeof node !== 'object') return node
-  const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(node)) {
-    // Keys of "properties"/"$defs" are names, not keywords: keep them all.
-    if (!isPropertyMap && !SUPPORTED.has(key)) continue
-    out[key] = stripUnsupported(value, !isPropertyMap && (key === 'properties' || key === '$defs'))
-  }
-  return out
-}
-
-/** zod -> JSON Schema in the subset Gemini accepts. */
-export function toGeminiSchema(schema: z.ZodType): object {
-  return stripUnsupported(z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'output' })) as object
 }
 
 /**
@@ -137,13 +115,12 @@ export async function generateJson<S extends z.ZodType>(opts: {
   prompt: string
   schema: S
 }): Promise<z.infer<S>> {
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL
-  const jsonSchema = toGeminiSchema(opts.schema)
+  const model = process.env.AI_GATEWAY_MODEL || DEFAULT_MODEL
   let prompt = opts.prompt
   let lastProblem = ''
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const text = await caller({ system: opts.system, prompt, jsonSchema, model })
+    const text = await caller({ system: opts.system, prompt, schema: opts.schema, model })
     let parsed: unknown
     try {
       parsed = JSON.parse(text)
