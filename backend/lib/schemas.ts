@@ -25,9 +25,11 @@ export const PlanOutput = z.object({
 })
 
 // ---------- /api/ai/classify ----------
+// Long titles are cut, not rejected: the start of a title says enough to classify it.
+const clipped = (max: number) => z.string().trim().transform((s) => s.slice(0, max).trim())
 export const ClassifyRequest = z.object({
-  windowTitle: text(500).min(1),
-  currentTaskTitle: text(200).optional()
+  windowTitle: clipped(500).pipe(z.string().min(1)),
+  currentTaskTitle: clipped(200).optional()
 })
 export const ClassifyOutput = z.object({
   label: z.enum(['study', 'distraction']),

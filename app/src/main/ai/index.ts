@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
-import type { AiResult, Classification, TaskChunk, TaskPlan, WindowInfo } from '@shared/types'
+import type { AiErrorKind, AiResult, Classification, TaskChunk, TaskPlan, WindowInfo } from '@shared/types'
 import { setUnknownClassifier } from '../detection'
 import { getSettings } from '../settings/store'
 import { getCurrent, getCurrentTask, getTask, setCurrent } from '../tasks'
@@ -53,18 +53,33 @@ async function planTask(taskId: string, options?: { force?: boolean }): Promise<
 /** After a connection problem, don't ask again until this time (detection polls every second). */
 let pausedUntil = 0
 
+/** The backend accepts titles up to 500 characters and task titles up to 200. */
+const MAX_TITLE = 500
+const MAX_TASK_TITLE = 200
+
+/**
+ * Errors that mean "the AI can't be reached right now" for every title, so all
+ * checks pause. Other errors (a bad request, one odd answer) only affect this
+ * title: detection already waits a minute before asking about it again.
+ */
+const PAUSE_ON: ReadonlySet<AiErrorKind> = new Set(['offline', 'timeout', 'rateLimited', 'unauthorized'])
+
 async function classifyWindow(win: WindowInfo): Promise<Classification> {
   if (!client.isConfigured() || Date.now() < pausedUntil) return 'unknown'
+  const windowTitle = win.title.trim().slice(0, MAX_TITLE).trim()
+  if (!windowTitle) return 'unknown'
   const current = await getCurrentTask()
-  const result = await client.classify({
-    windowTitle: win.title,
-    ...(current ? { currentTaskTitle: current.task.title } : {})
-  })
+  const currentTaskTitle = current?.task.title.trim().slice(0, MAX_TASK_TITLE).trim()
+  const result = await client.classify({ windowTitle, ...(currentTaskTitle ? { currentTaskTitle } : {}) })
   if (result.ok) return result.data.label === 'study' ? 'focus' : 'distraction'
 
-  const backoffSec = result.error.retryAfterSeconds ?? 60
-  pausedUntil = Date.now() + backoffSec * 1000
-  console.warn(`[ai] classify unavailable (${result.error.kind}); pausing ${backoffSec}s`)
+  if (PAUSE_ON.has(result.error.kind)) {
+    const backoffSec = result.error.retryAfterSeconds ?? 60
+    pausedUntil = Date.now() + backoffSec * 1000
+    console.warn(`[ai] classify unavailable (${result.error.kind}); pausing ${backoffSec}s`)
+  } else {
+    console.warn(`[ai] classify failed for one title (${result.error.kind}); will retry it later`)
+  }
   return 'unknown'
 }
 
