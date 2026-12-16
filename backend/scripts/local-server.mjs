@@ -3,6 +3,7 @@
 //
 //   npm run local          -> real Gemini (needs GEMINI_API_KEY in .env.local)
 //   npm run local:mock     -> fake model answers, no key needed (for testing plumbing)
+//   LOG_PROMPTS=1 npm run local:mock -> also print what would be sent to the model
 //
 // On Vercel none of this runs: each api/**/*.ts file is a function.
 import { execSync } from 'node:child_process'
@@ -26,6 +27,7 @@ if (mock) {
   const ai = await load('lib/ai.js')
   const seen = new Set()
   ai.setModelCaller(async ({ system, prompt }) => {
+    if (process.env.LOG_PROMPTS) console.log('[local] model prompt:', prompt)
     if (prompt.includes('TRIGGER_429')) throw new ai.AiRateLimitError(12)
     if (system.includes('Pomodoro')) {
       return JSON.stringify({ chunks: [
