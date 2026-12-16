@@ -1,10 +1,9 @@
 import { app, BrowserWindow, ipcMain, screen } from 'electron'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { IPC } from '@shared/ipc'
 import type { SettingsPatch } from '@shared/settings'
 import type { Accessory, PetMood } from '@shared/types'
 import { bus } from './eventBus'
+import { loadEntry, preloadPath } from './windows'
 import { getSettings, setSettings } from './settings/store'
 import { getTimerState, initTimer } from './timer'
 import { initDetection } from './detection'
@@ -15,21 +14,8 @@ import { initRewards } from './rewards'
 import { getPetMood, initEscalation } from './escalation'
 import { initTray } from './tray'
 
-const here = fileURLToPath(new URL('.', import.meta.url))
-const preload = join(here, '../preload/index.mjs')
-
 let mainWindow: BrowserWindow | null = null
 let overlayWindow: BrowserWindow | null = null
-
-/** Load one of the renderer entries (renderer | overlay) in dev or prod. */
-function loadEntry(win: BrowserWindow, entry: 'renderer' | 'overlay'): void {
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && devUrl) {
-    void win.loadURL(`${devUrl}/${entry}/index.html`)
-  } else {
-    void win.loadFile(join(here, `../renderer/${entry}/index.html`))
-  }
-}
 
 function createMainWindow(): void {
   mainWindow = new BrowserWindow({
@@ -39,7 +25,7 @@ function createMainWindow(): void {
     minHeight: 560,
     title: 'StudyPaw',
     show: false,
-    webPreferences: { preload, sandbox: false, contextIsolation: true }
+    webPreferences: { preload: preloadPath, sandbox: false, contextIsolation: true }
   })
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => {
@@ -80,7 +66,7 @@ function createOverlayWindow(): void {
     hasShadow: false,
     alwaysOnTop: true,
     webPreferences: {
-      preload,
+      preload: preloadPath,
       sandbox: false,
       contextIsolation: true,
       // The pet must be able to bark without a click first.
