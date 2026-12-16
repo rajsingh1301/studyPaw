@@ -13,6 +13,7 @@ import { initReport } from './report'
 import { initRewards } from './rewards'
 import { getPetMood, initEscalation } from './escalation'
 import { initTray } from './tray'
+import { initQuiz } from './quiz'
 
 let mainWindow: BrowserWindow | null = null
 let overlayWindow: BrowserWindow | null = null
@@ -116,6 +117,7 @@ void app.whenReady().then(() => {
   initReport()
   initRewards()
   initEscalation()
+  initQuiz()
 
   createMainWindow()
   createOverlayWindow()
