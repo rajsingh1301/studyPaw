@@ -2,7 +2,7 @@
 
 Serverless backend for the StudyPaw desktop app, deployed on Vercel. It holds every secret: the desktop app never talks to an AI provider directly, it only sends an `X-App-Key` header.
 
-- **AI:** [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) through the AI SDK, with structured output checked against zod schemas. Main model `anthropic/claude-haiku-5.5`, falling back to `openai/gpt-5.4-nano` and `google/gemini-3.8-flash` when a provider is busy. All three have zero data retention and no training on prompts. On Vercel it authenticates with the project's OIDC token: no AI provider key to manage. All AI code is in `lib/ai.ts`.
+- **AI:** free tiers, no credit card, through the AI SDK with structured output checked against zod schemas. Models are tried in order and a busy, rate-limited or out-of-quota one is skipped: Groq `openai/gpt-oss-120b` → Groq `openai/gpt-oss-20b` → Gemini `gemini-3.5-flash-lite` → Gemini `gemini-3.1-flash-lite`. Each model has its own free limit, so together they cover a lot of daily use. All AI code is in `lib/ai.ts`.
 - **Validation:** every request body and every model answer is checked with zod. An invalid model answer is retried once.
 - **Protection:** `X-App-Key` must match `APP_KEY`; basic per-IP rate limit (30 requests/minute by default); AI provider overload becomes a friendly `ai_busy` error.
 - **Privacy:** only window titles and task/study text are sent here, never URLs, history or screenshots. Nothing is stored.
@@ -28,8 +28,8 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 | 413 | `too_large` | Body over 32 KB |
 | 429 | `rate_limited` | This IP sent too many requests; see `retryAfterSeconds` / `Retry-After` |
 | 429 | `ai_busy` | The AI providers are overloaded or rate-limited for a moment; see `retryAfterSeconds` / `Retry-After` |
-| 429 | `ai_quota` | The AI Gateway credit or a provider quota is used up (retry is hours away) |
-| 500 | `server_misconfigured` | `APP_KEY` not set, or AI Gateway credentials missing/refused |
+| 429 | `ai_quota` | Every model's free quota is used up (retry is hours away) |
+| 500 | `server_misconfigured` | `APP_KEY` not set, or no valid AI key |
 | 502 | `ai_bad_output` / `ai_failed` | The AI failed or gave an unusable answer twice |
 
 ## Environment variables
@@ -37,22 +37,21 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 | Name | Required | Value |
 |---|---|---|
 | `APP_KEY` | yes | A long random string. The desktop app sends the same value as `X-App-Key`. Secret. |
-| `AI_GATEWAY_MODEL` | no | Main model id from `https://ai-gateway.vercel.sh/v1/models`. Default `anthropic/claude-haiku-5.5`. |
-| `AI_GATEWAY_FALLBACK_MODELS` | no | Comma-separated fallback model ids. Default `openai/gpt-5.4-nano,google/gemini-3.8-flash`. |
-| `AI_GATEWAY_API_KEY` | no | Only outside Vercel. On Vercel, auth is automatic (OIDC). |
-| `AI_TIMEOUT_MS` | no | Longest wait for one AI call, including fallbacks (default 45000). |
+| `GROQ_API_KEY` | one of these two | Free key from https://console.groq.com (API Keys). Secret. |
+| `GEMINI_API_KEY` | one of these two | Free key from https://aistudio.google.com/apikey. Secret. |
+| `AI_MODELS` | no | Custom order, e.g. `groq:openai/gpt-oss-120b,google:gemini-3.5-flash-lite`. |
+| `AI_TIMEOUT_MS` | no | Longest wait for one model before trying the next (default 20000). |
 | `RATE_LIMIT_PER_MINUTE` | no | Requests per IP per minute. Default `30`. |
 
-AI usage is paid from the Vercel team's AI Gateway credit (Vercel's dashboard → AI Gateway shows balance and logs).
+Free tiers have daily limits and the providers may use free-tier data to improve their services.
 
 ## Run locally
 
 ```bash
 cd backend
 npm install
-vercel link && vercel env pull .env.local   # gets VERCEL_OIDC_TOKEN for AI Gateway (~12h)
-echo 'APP_KEY=dev-app-key' >> .env.local
-npm run local                   # http://localhost:3000, real AI via AI Gateway
+cp .env.example .env.local      # then fill in GROQ_API_KEY / GEMINI_API_KEY and APP_KEY
+npm run local                   # http://localhost:3000, real AI (free tiers)
 npm run local:mock              # fake model answers, no key needed; APP_KEY defaults to dev-app-key
 ```
 
@@ -73,12 +72,11 @@ It checks auth (401), validation (400), each AI endpoint's response shape and th
 
 ## Deploy to Vercel, step by step
 
-### 1. Make an app key
+### 1. Get the keys (all free, no card)
 
-```bash
-openssl rand -hex 32
-```
-Keep it: it goes into Vercel *and* into the desktop app. No AI provider key is needed: Vercel AI Gateway authenticates the deployment automatically.
+1. **Groq:** https://console.groq.com → API Keys → Create API Key.
+2. **Gemini:** https://aistudio.google.com/apikey → Create API key.
+3. **App key:** `openssl rand -hex 32`. It goes into Vercel *and* into the desktop app.
 
 ### 2a. Deploy from the Vercel dashboard (easiest)
 
@@ -87,6 +85,8 @@ Keep it: it goes into Vercel *and* into the desktop app. No AI provider key is n
 3. Under **Root Directory**, click **Edit** and choose `backend`.
 4. **Framework Preset:** `Other`. Leave the build and output settings empty.
 5. Open **Environment Variables** and add, for Production and Preview:
+   - `GROQ_API_KEY` = your Groq key (mark it **Sensitive**)
+   - `GEMINI_API_KEY` = your Gemini key (mark it **Sensitive**)
    - `APP_KEY` = your random app key (mark it **Sensitive**)
 6. Click **Deploy**. When it finishes, copy the production URL, e.g. `https://studypaw-backend.vercel.app`.
 
@@ -99,7 +99,9 @@ npm i -g vercel@latest
 cd backend
 vercel login
 vercel link                                   # create/link the project; root directory is this folder
-vercel env add APP_KEY production --sensitive # paste the app key
+vercel env add GROQ_API_KEY production --sensitive   # paste the Groq key
+vercel env add GEMINI_API_KEY production --sensitive # paste the Gemini key
+vercel env add APP_KEY production --sensitive        # paste the app key
 vercel deploy --prod
 ```
 
@@ -130,4 +132,4 @@ Edit the variable in Vercel (Project Settings → Environment Variables), then *
 ## Notes
 
 - The rate limiter lives in each function instance's memory. That stops bursts from one client but isn't a hard global limit; for that, move the counter to Redis from the Vercel Marketplace.
-- `APP_KEY` ships inside the desktop app, so it identifies the app rather than truly hiding anything. AI access is tied to the Vercel project (OIDC), so there's no AI key to leak.
+- `APP_KEY` ships inside the desktop app, so it identifies the app rather than truly hiding anything. The AI keys never leave the server.
