@@ -140,3 +140,5 @@ fieldset.section > legend { font-weight: 700; font-size: 16px; padding: 0 6px; }
   box-shadow: 0 6px 20px rgba(40, 25, 10, 0.25);
 }
 .toast-x { border: 0; background: none; color: #fff; opacity: 0.7; font-size: 18px; line-height: 1; cursor: pointer; }
+
+.perm-notice { max-width: 440px; margin: 0 auto 16px; line-height: 1.45; }
