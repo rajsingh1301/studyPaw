@@ -1,9 +1,13 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, ipcMain } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
-import type { DistractionEvent, PetMood } from '@shared/types'
+import type { AllowResult, DistractionEvent, OverrideEvent, PetMood } from '@shared/types'
+import { allowForSession, getLastExternalWindow } from '../detection'
 import { bus } from '../eventBus'
 import { saveDistraction } from '../report/distractionLog'
+import { saveOverride } from '../report/overrideLog'
 import { getSettings } from '../settings/store'
+import { getSessionId, getTimerState } from '../timer'
 import { EscalationEngine } from './engine'
 
 // Wires the escalation state machine to the timer, detection and the pet.
@@ -12,8 +16,37 @@ import { EscalationEngine } from './engine'
 
 let engine: EscalationEngine | null = null
 
-function sendDistraction(event: DistractionEvent): void {
-  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.distraction.event, event)
+function send(channel: string, payload: unknown): void {
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
+}
+const sendDistraction = (event: DistractionEvent) => send(IPC.distraction.event, event)
+
+/**
+ * "This is for study" (Home button and tray menu): allow the last window
+ * outside StudyPaw for the rest of this session, calm the pet instantly and
+ * log the override.
+ */
+export function allowCurrentForStudy(): AllowResult {
+  if (getTimerState().phase !== 'study') {
+    return { ok: false, reason: 'notStudying', message: 'This only works while a study session is running.' }
+  }
+  const win = getLastExternalWindow()
+  if (!win || !win.title) {
+    return { ok: false, reason: 'noWindow', message: "There's no other window to allow yet." }
+  }
+  allowForSession(win.title)
+  const distractionId = engine?.forgive()
+  const event: OverrideEvent = {
+    id: randomUUID(),
+    sessionId: getSessionId(),
+    window: win,
+    at: Date.now(),
+    ...(distractionId ? { distractionId } : {})
+  }
+  saveOverride(event)
+  bus.emit('pet:override', event)
+  send(IPC.pet.override, event)
+  return { ok: true, title: win.title }
 }
 
 export function getPetMood(): PetMood {
@@ -38,6 +71,8 @@ export function initEscalation(): void {
   bus.on('timer:phaseChanged', ({ from, to, sessionId }) => engine?.setPhase(to, sessionId, from))
   bus.on('detection:classified', (cw) => engine?.onClassified(cw))
   bus.on('settings:changed', (s) => engine?.setConfig(s.escalation))
+
+  ipcMain.handle(IPC.pet.allowCurrent, () => allowCurrentForStudy())
 
   setInterval(() => engine?.tick(), 500)
 }
