@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IPC } from '@shared/ipc'
 import type { Settings } from '@shared/types'
+import { PetSettings } from '../components/pet/PetSettings'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -15,6 +16,7 @@ export function SettingsPage() {
   return (
     <section>
       <h2>Settings</h2>
+      <PetSettings settings={settings} />
       <p className="muted">Editable settings coming soon. Current values:</p>
       <pre className="code">{JSON.stringify(settings, null, 2)}</pre>
     </section>
