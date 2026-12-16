@@ -151,12 +151,15 @@ export type AiResult<T> = { ok: true; data: T } | { ok: false; error: AiError }
 export interface QuizQuestion {
   id: string
   sessionId: string
+  type: 'multipleChoice' | 'shortAnswer'
   topic: string
   question: string
-  /** Multiple-choice options; empty for free-text questions. */
+  /** Multiple-choice options; empty for short-answer questions. */
   options: string[]
   /** Index into options for multiple choice. */
   correctIndex?: number
+  /** Model answer (the correct option's text for multiple choice). */
+  answer: string
   explanation: string
 }
 
@@ -164,10 +167,37 @@ export interface QuizResult {
   questionId: string
   sessionId: string
   topic: string
-  /** Chosen option index, or free-text answer. */
+  question: string
+  /** Chosen option index, or free-text answer ('' when skipped). */
   answer: number | string
   correct: boolean
+  skipped: boolean
+  /** How it was marked: locally (multiple choice), by the AI, by the user (AI unreachable), or not at all (skipped). */
+  gradedBy: 'local' | 'ai' | 'self' | 'none'
+  /** Feedback shown to the user. */
+  explanation?: string
   answeredAt: number
+}
+
+/** A topic the user got wrong in a quiz. */
+export interface WeakTopic {
+  topic: string
+  misses: number
+  lastMissedAt: number
+}
+
+/** Everything the quiz popup needs to render; owned by the main process. */
+export interface QuizState {
+  step: 'askContent' | 'loading' | 'question' | 'grading' | 'selfGrade' | 'feedback' | 'done' | 'error'
+  sessionId: string
+  questions: QuizQuestion[]
+  /** Index of the current question. */
+  index: number
+  results: QuizResult[]
+  /** Pre-fill for "What did you study?" (e.g. the current task title). */
+  suggestion?: string
+  /** Friendly error for step 'error'. */
+  error?: string
 }
 
 // ---------- Reports ----------

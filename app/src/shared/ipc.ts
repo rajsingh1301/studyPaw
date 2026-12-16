@@ -71,14 +71,26 @@ export const IPC = {
     classify: 'ai:classify'
   },
   quiz: {
-    /** invoke: (sessionId) => QuizQuestion[] */
-    generate: 'quiz:generate',
-    /** invoke: (questionId, answer) => QuizResult */
+    /** push: QuizState (to the quiz popup) */
+    state: 'quiz:state',
+    /** invoke: () => QuizState | null */
+    getState: 'quiz:getState',
+    /** invoke: (text) — answer to "What did you study?" */
+    submitContent: 'quiz:submitContent',
+    /** invoke: (questionId, answer: number | string) — submit an answer */
     answer: 'quiz:answer',
-    /** invoke: () => string[] */
-    weakTopics: 'quiz:weakTopics',
-    /** push: QuizQuestion[] (break started, quiz ready) */
-    ready: 'quiz:ready'
+    /** invoke: (questionId) — skip this question (logged) */
+    skip: 'quiz:skip',
+    /** invoke: (correct: boolean) — self-grade when the AI grader is unreachable */
+    selfGrade: 'quiz:selfGrade',
+    /** invoke: () — continue after feedback */
+    next: 'quiz:next',
+    /** invoke: () — try generating again after an error */
+    retry: 'quiz:retry',
+    /** invoke: () — close the popup; unanswered questions are logged as skipped */
+    close: 'quiz:close',
+    /** invoke: () => WeakTopic[] */
+    weakTopics: 'quiz:weakTopics'
   },
   report: {
     /** invoke: (sessionId) => SessionSummary | undefined */
