@@ -80,7 +80,7 @@ function DebugPanel({ enabled }: { enabled: boolean }) {
     <details className="det-debug" open>
       <summary>Debug: live active window</summary>
       {!enabled && <p className="muted">Detection is off.</p>}
-      {enabled && !current && <p className="muted">Waiting for the first reading…</p>}
+      {enabled && !current && <p className="muted">Detection runs during study phases. Start the timer to see live readings.</p>}
       {enabled && current && (
         <dl className="det-live">
           <dt>App</dt>

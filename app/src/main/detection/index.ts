@@ -6,7 +6,7 @@ import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
 import { classifyByLists } from './classify'
 
-// Distraction detection (feature 3). Reads the active window every second and
+// Distraction detection (feature 3). During study phases only, reads the active window every second and
 // emits WindowInfo ('detection:window') and its ClassifiedWindow
 // ('detection:classified') on the bus and over IPC.
 //
@@ -156,13 +156,22 @@ export function isRunning(): boolean {
   return running
 }
 
+let studying = false
+
+/** Watch windows only while studying and detection is switched on. */
+function sync(): void {
+  if (studying && getSettings().detection.enabled) start()
+  else stop()
+}
+
 export function initDetection(): void {
-  // Session overrides last until a new study session begins.
   bus.on('timer:phaseChanged', ({ from, to }) => {
+    // Session overrides last until a new study session begins.
     if (to === 'study' && from !== 'paused') clearSessionAllowed()
+    studying = to === 'study'
+    sync()
   })
   // Follow the "enabled" setting live.
-  bus.on('settings:changed', (s) => (s.detection.enabled ? start() : stop()))
-
-  if (getSettings().detection.enabled) start()
+  bus.on('settings:changed', sync)
+  sync()
 }
