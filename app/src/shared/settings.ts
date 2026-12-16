@@ -19,7 +19,9 @@ export const SettingsSchema = z.object({
       /** Overlay window size in px (square). */
       size: z.number().int().min(100).max(300).default(160),
       /** Show the pet overlay at all. */
-      visible: z.boolean().default(true)
+      visible: z.boolean().default(true),
+      /** Keep the pet on screen while the timer is idle (otherwise it hides). */
+      alwaysShow: z.boolean().default(false)
     })
     .prefault({}),
   detection: z
@@ -36,6 +38,25 @@ export const SettingsSchema = z.object({
       /** Ask the backend AI to classify titles matching neither list. */
       useAi: z.boolean().default(true)
     })
+    .prefault({}),
+  /** How the pet reacts to a distraction during study. Times are seconds since the distraction began. */
+  escalation: z
+    .object({
+      suspiciousAfterSec: z.number().int().min(1).max(600).default(5),
+      frowningAfterSec: z.number().int().min(1).max(600).default(10),
+      growlingAfterSec: z.number().int().min(1).max(600).default(15),
+      barkingAfterSec: z.number().int().min(1).max(600).default(20),
+      /** Once barking, bark again every N seconds. */
+      barkRepeatSec: z.number().int().min(3).max(300).default(10),
+      /** After returning to focus, calm down one mood step every N seconds. */
+      calmStepSec: z.number().int().min(1).max(30).default(2),
+      /** A happy wag every N minutes of unbroken focus (0 = never). */
+      focusWagMinutes: z.number().int().min(0).max(120).default(10)
+    })
+    .refine(
+      (e) => e.suspiciousAfterSec < e.frowningAfterSec && e.frowningAfterSec < e.growlingAfterSec && e.growlingAfterSec < e.barkingAfterSec,
+      { message: 'Escalation times must increase: suspicious < frowning < growling < barking' }
+    )
     .prefault({})
 })
 

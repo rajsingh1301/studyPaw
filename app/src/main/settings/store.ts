@@ -17,10 +17,10 @@ export function getSettings(): Settings {
 /** Merge a partial update (one level deep per section), validate, persist, broadcast. */
 export function setSettings(patch: SettingsPatch): Settings {
   const current = getSettings()
-  const merged = {
-    timer: { ...current.timer, ...patch.timer },
-    pet: { ...current.pet, ...patch.pet },
-    detection: { ...current.detection, ...patch.detection }
+  // Merge every section generically so new sections are never dropped.
+  const merged: Record<string, unknown> = { ...current }
+  for (const key of Object.keys(current) as (keyof Settings)[]) {
+    if (patch[key]) merged[key] = { ...current[key], ...patch[key] }
   }
   const next = SettingsSchema.parse(merged)
   writeJson(dataPath(FILE), next)
