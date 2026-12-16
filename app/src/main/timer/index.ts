@@ -1,4 +1,4 @@
-import { ipcMain, Notification } from 'electron'
+import { ipcMain, Notification, powerMonitor } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
@@ -86,6 +86,37 @@ export function resumeTimer(): void {
   engine?.resume()
 }
 
+/**
+ * Sleep or a locked screen pauses a running phase, so time away is not counted
+ * as study (report, XP) and the pup doesn't bark at whatever was open on wake.
+ * The user resumes by hand; a notification on wake says so.
+ */
+let pausedForSleep = false
+
+function pauseForSleep(): void {
+  const phase = engine?.getState().phase
+  if (!phase || phase === 'idle' || phase === 'paused') return
+  engine?.pause()
+  pausedForSleep = true
+}
+
+function onWake(): void {
+  if (!pausedForSleep) return
+  pausedForSleep = false
+  if (engine?.getState().phase !== 'paused' || !Notification.isSupported()) return
+  new Notification({
+    title: 'Timer paused while you were away ⏸',
+    body: 'Press Resume in StudyPaw when you are ready to keep going.'
+  }).show()
+}
+
+function watchPower(): void {
+  powerMonitor.on('suspend', pauseForSleep)
+  powerMonitor.on('lock-screen', pauseForSleep)
+  powerMonitor.on('resume', onWake)
+  powerMonitor.on('unlock-screen', onWake)
+}
+
 export function initTimer(): void {
   engine = new TimerEngine(durationsFrom(getSettings()), { onState, onPhaseChange })
 
@@ -111,4 +142,5 @@ export function initTimer(): void {
   })
 
   setInterval(() => engine?.tick(), 1000)
+  watchPower()
 }
