@@ -93,10 +93,14 @@ export const IPC = {
     weakTopics: 'quiz:weakTopics'
   },
   report: {
-    /** invoke: (sessionId) => SessionSummary | undefined */
+    /** invoke: (sessionId?) => SessionReport | null — latest session if no id */
     session: 'report:session',
-    /** invoke: () => SessionSummary[] (last 7 days) */
-    weekly: 'report:weekly'
+    /** invoke: () => SessionSummary[] — recent sessions, newest first */
+    sessions: 'report:sessions',
+    /** invoke: () => WeeklyReport */
+    weekly: 'report:weekly',
+    /** push: SessionSummary — a session summary was saved or updated */
+    changed: 'report:changed'
   },
   rewards: {
     /** invoke: () => RewardsState */

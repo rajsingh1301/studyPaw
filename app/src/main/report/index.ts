@@ -1,6 +1,169 @@
-// Placeholder: session report + weekly view data (feature 9).
-// Owned folder: app/src/main/report
+import { BrowserWindow, ipcMain } from 'electron'
+import { IPC } from '@shared/ipc'
+import type { SessionReport, SessionSummary, TaskStatus, TimerPhase } from '@shared/types'
+import { bus } from '../eventBus'
+import { listResults, listWeakTopics } from '../quiz/store'
+import { getCurrentTask, listTasks } from '../tasks'
+import { counted, distractedMs, focusScore, quizScore, topSites, weekly } from './compute'
+import { listDistractions } from './distractionLog'
+import { listOverrides } from './overrideLog'
+import { getSession, listSessions, saveSession } from './sessionStore'
+
+// Session reports (feature 9). Builds a SessionSummary when each study phase
+// ends, adds the quiz from the break that follows, and serves the Report page.
+
+/** Sessions shorter than this (e.g. an accidental start) aren't recorded. */
+const MIN_SESSION_MS = 10_000
+
+interface ActiveSession {
+  id: string
+  startedAt: number
+  studyMs: number
+  /** When the current un-paused stretch began; null while paused. */
+  runningSince: number | null
+  taskTitle?: string
+  goalTitle?: string
+  completed: Map<string, string>
+}
+
+let active: ActiveSession | null = null
+/** Session whose break is running now (tasks done and quiz answers go to it). */
+let inBreakFor: string | null = null
+let taskStatus = new Map<string, TaskStatus>()
+
+const STUDY_ENDS: TimerPhase[] = ['break', 'longBreak', 'idle']
+
+function send(channel: string, payload: unknown): void {
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
+}
+
+function startSession(id: string): void {
+  const now = Date.now()
+  const session: ActiveSession = { id, startedAt: now, studyMs: 0, runningSince: now, completed: new Map() }
+  active = session
+  void getCurrentTask().then((current) => {
+    if (!current) return
+    session.taskTitle = current.task.title
+    if (current.chunk) session.goalTitle = current.chunk.title
+  })
+}
+
+function pauseSession(now: number): void {
+  if (active?.runningSince != null) {
+    active.studyMs += now - active.runningSince
+    active.runningSince = null
+  }
+}
+
+/** Build and save the summary. Runs after other listeners so open distractions are closed first. */
+function finishSession(endedAt: number): void {
+  const session = active
+  if (!session) return
+  pauseSession(endedAt)
+  active = null
+  if (session.studyMs < MIN_SESSION_MS) return
+
+  setTimeout(() => {
+    const distractions = listDistractions({ sessionId: session.id })
+    const distracted = distractedMs(distractions, session.startedAt, endedAt)
+    const summary: SessionSummary = {
+      id: session.id,
+      startedAt: session.startedAt,
+      endedAt,
+      studyMs: session.studyMs,
+      distractedMs: distracted,
+      focusScore: focusScore(session.studyMs, distracted, counted(distractions).length),
+      distractions,
+      overrides: listOverrides({ sessionId: session.id }).length,
+      tasksCompleted: [...session.completed.keys()],
+      completedTaskTitles: [...session.completed.values()],
+      ...(session.taskTitle ? { taskTitle: session.taskTitle } : {}),
+      ...(session.goalTitle ? { goalTitle: session.goalTitle } : {}),
+      quizResults: listResults({ sessionId: session.id }),
+      // XP is awarded by the rewards module (it listens for session:completed).
+      xpEarned: 0
+    }
+    saveSession(summary)
+    bus.emit('session:completed', summary)
+    send(IPC.report.changed, summary)
+  }, 0)
+}
+
+/** Re-read the quiz answers (and anything else logged late) for a saved session. */
+function refresh(id: string, extra?: Partial<SessionSummary>): SessionSummary | undefined {
+  const saved = getSession(id)
+  if (!saved) return undefined
+  const updated: SessionSummary = { ...saved, quizResults: listResults({ sessionId: id }), ...extra }
+  saveSession(updated)
+  send(IPC.report.changed, updated)
+  return updated
+}
+
+/** A task was just marked done: credit it to the running session or the one whose break this is. */
+function creditTask(id: string, title: string): void {
+  if (active) active.completed.set(id, title)
+  else if (inBreakFor) {
+    const saved = getSession(inBreakFor)
+    if (saved && !saved.tasksCompleted.includes(id)) {
+      refresh(inBreakFor, {
+        tasksCompleted: [...saved.tasksCompleted, id],
+        completedTaskTitles: [...saved.completedTaskTitles, title]
+      })
+    }
+  }
+}
+
+function buildReport(summary: SessionSummary): SessionReport {
+  // Quiz answers may have arrived after the summary was saved.
+  const withQuiz = { ...summary, quizResults: listResults({ sessionId: summary.id }) }
+  return {
+    summary: withQuiz,
+    topSites: topSites(withQuiz.distractions, 5, withQuiz.endedAt),
+    quiz: quizScore(withQuiz.quizResults),
+    weakTopics: listWeakTopics().slice(0, 5)
+  }
+}
 
 export function initReport(): void {
-  // TODO
+  void listTasks().then((tasks) => (taskStatus = new Map(tasks.map((t) => [t.id, t.status]))))
+
+  bus.on('timer:phaseChanged', ({ from, to, sessionId }) => {
+    const now = Date.now()
+    if (to === 'study') {
+      if (from === 'paused' && active) active.runningSince = now
+      else {
+        if (inBreakFor) setTimeout(((id) => () => refresh(id))(inBreakFor), 0)
+        inBreakFor = null
+        finishSession(now)
+        startSession(sessionId)
+      }
+    } else if (to === 'paused' && from === 'study') {
+      pauseSession(now)
+    } else if (active && STUDY_ENDS.includes(to)) {
+      finishSession(now)
+      // A break follows: its quiz answers and finished tasks belong to this session.
+      inBreakFor = to === 'idle' ? null : sessionId
+    } else if (inBreakFor && to === 'idle') {
+      // Break stopped: the quiz closes now; pick up its answers and skips.
+      const id = inBreakFor
+      inBreakFor = null
+      setTimeout(() => refresh(id), 0)
+    }
+  })
+
+  bus.on('tasks:changed', (tasks) => {
+    for (const t of tasks) {
+      if (t.status === 'done' && taskStatus.get(t.id) !== 'done') creditTask(t.id, t.title)
+    }
+    taskStatus = new Map(tasks.map((t) => [t.id, t.status]))
+  })
+
+  ipcMain.handle(IPC.report.session, (_e, id?: string) => {
+    const summary = id ? getSession(id) : listSessions()[0]
+    return summary ? buildReport(summary) : null
+  })
+  ipcMain.handle(IPC.report.sessions, () => listSessions().slice(0, 30))
+  ipcMain.handle(IPC.report.weekly, () =>
+    weekly(listSessions().map((s) => ({ ...s, quizResults: listResults({ sessionId: s.id }) })))
+  )
 }
