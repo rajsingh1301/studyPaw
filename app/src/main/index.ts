@@ -13,6 +13,7 @@ import { initAi } from './ai'
 import { initReport } from './report'
 import { initRewards } from './rewards'
 import { getPetMood, initEscalation } from './escalation'
+import { initTray } from './tray'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const preload = join(here, '../preload/index.mjs')
@@ -132,6 +133,16 @@ void app.whenReady().then(() => {
 
   createMainWindow()
   createOverlayWindow()
+  initTray({
+    showMain: () => {
+      if (!mainWindow) createMainWindow()
+      else {
+        if (mainWindow.isMinimized()) mainWindow.restore()
+        mainWindow.show()
+        mainWindow.focus()
+      }
+    }
+  })
 
   // macOS Dock click: bring back whichever window is gone (the overlay may still exist).
   app.on('activate', () => {
