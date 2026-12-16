@@ -1,0 +1,15 @@
+.override {
+  max-width: 440px;
+  margin: 0 auto 20px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  text-align: center;
+  background: #f6efe6;
+  transition: background 0.3s;
+}
+.override.alert { background: #fbe1dc; }
+.override-what { margin-bottom: 8px; overflow-wrap: anywhere; }
+.override-btn { font-weight: 600; }
+.override.alert .override-btn { background: #e07a5f; border-color: #e07a5f; color: #fff; }
+.override-done { margin-top: 8px; color: #1f6b42; font-size: 14px; overflow-wrap: anywhere; }
+.override-fail { margin-top: 8px; color: #8a6d1f; font-size: 14px; }
