@@ -53,13 +53,13 @@ export function postEndpoint<S extends z.ZodType>(
     } catch (err) {
       if (err instanceof AiRateLimitError) {
         const retry = err.retryAfterSeconds ?? 30
-        // A wait of hours means the key's daily quota is used up, not a short spike.
+        // A wait of hours means a quota or credit is used up, not a short spike.
         const quota = retry > 3600
         return error(
           429,
           quota ? 'ai_quota' : 'ai_busy',
           quota
-            ? "Today's AI limit is used up. AI features will work again tomorrow."
+            ? 'The AI limit is used up for now. AI features will work again later.'
             : 'The AI is getting a lot of requests right now. Give it a moment and try again.',
           { retryAfterSeconds: retry },
           { 'retry-after': String(retry) }
@@ -71,7 +71,7 @@ export function postEndpoint<S extends z.ZodType>(
       }
       if (err instanceof AiConfigError) {
         console.error('[ai] config:', err.message)
-        return error(500, 'server_misconfigured', 'The AI is not configured on the server.')
+        return error(500, 'server_misconfigured', 'The AI is not set up on the server yet.')
       }
       console.error('[api] unexpected error:', err)
       return error(502, 'ai_failed', 'Something went wrong talking to the AI. Please try again.')

@@ -84,7 +84,7 @@ async function post<T>(path: string, body: unknown, schema: z.ZodType<T>, timeou
       if (apiError?.code === 'ai_quota' || (retry ?? 0) > 3600) {
         return fail({
           kind: 'rateLimited',
-          message: "Today's AI limit is used up — AI features will work again tomorrow.",
+          message: 'The AI limit is used up for now — AI features will work again later.',
           ...(retry ? { retryAfterSeconds: retry } : {})
         })
       }
