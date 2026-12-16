@@ -84,22 +84,13 @@ function addDays(date: string, n: number): string {
   return localDate(new Date(y!, m! - 1, d! + n).getTime())
 }
 
-/** Consecutive study days ending today (or yesterday, so the streak survives until you study today). */
-export function streak(sessions: SessionSummary[], now = Date.now()): number {
-  const days = new Set(sessions.map((s) => localDate(s.startedAt)))
-  let day = localDate(now)
-  if (!days.has(day)) day = addDays(day, -1)
-  let count = 0
-  while (days.has(day)) {
-    count += 1
-    day = addDays(day, -1)
-  }
-  return count
-}
-
 export const focusedMinutes = (s: SessionSummary) => Math.max(0, s.studyMs - s.distractedMs) / 60_000
 
-export function weekly(sessions: SessionSummary[], now = Date.now()): WeeklyReport {
+/**
+ * The week at a glance. `streakDays` comes from rewards, so the Report and Home
+ * show the same streak (days in a row with a full study session).
+ */
+export function weekly(sessions: SessionSummary[], streakDays: number, now = Date.now()): WeeklyReport {
   const today = localDate(now)
   const dates = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
   const inWeek = sessions.filter((s) => dates.includes(localDate(s.startedAt)))
@@ -115,7 +106,7 @@ export function weekly(sessions: SessionSummary[], now = Date.now()): WeeklyRepo
 
   return {
     days,
-    streak: streak(sessions, now),
+    streak: streakDays,
     focusMinutes: days.reduce((sum, d) => sum + d.focusMinutes, 0),
     sessions: inWeek.length,
     avgFocusScore: inWeek.length

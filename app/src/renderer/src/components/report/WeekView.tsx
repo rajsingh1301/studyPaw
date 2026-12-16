@@ -21,7 +21,7 @@ export function WeekView({ version }: { version: number }) {
         <Tile
           label="Current streak"
           value={<span className="rp-hero">{week.streak}</span>}
-          sub={week.streak === 1 ? 'day 🔥' : week.streak ? 'days in a row 🔥' : 'study today to start one'}
+          sub={week.streak === 1 ? 'day 🔥' : week.streak ? 'days in a row 🔥' : 'finish a full session to start one'}
         />
         <Tile label="Focused this week" value={week.focusMinutes < 60 ? `${week.focusMinutes} min` : `${hours} h`} sub={`${week.sessions} sessions`} />
         <Tile label="Avg focus score" value={week.avgFocusScore ?? '—'} sub={`${week.overrides} marked “for study”`} />

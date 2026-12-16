@@ -3,6 +3,7 @@ import { IPC } from '@shared/ipc'
 import type { SessionReport, SessionSummary, TaskStatus, TimerPhase } from '@shared/types'
 import { bus } from '../eventBus'
 import { listResults, listWeakTopics } from '../quiz/store'
+import { getRewards } from '../rewards'
 import { getCurrentTask, listTasks } from '../tasks'
 import { counted, distractedMs, focusScore, quizScore, topSites, weekly } from './compute'
 import { listDistractions } from './distractionLog'
@@ -164,6 +165,9 @@ export function initReport(): void {
   })
   ipcMain.handle(IPC.report.sessions, () => listSessions().slice(0, 30))
   ipcMain.handle(IPC.report.weekly, () =>
-    weekly(listSessions().map((s) => ({ ...s, quizResults: listResults({ sessionId: s.id }) })))
+    weekly(
+      listSessions().map((s) => ({ ...s, quizResults: listResults({ sessionId: s.id }) })),
+      getRewards().streakDays
+    )
   )
 }

@@ -261,7 +261,7 @@ export interface DayStat {
 /** The last 7 days, oldest first. */
 export interface WeeklyReport {
   days: DayStat[]
-  /** Consecutive days (up to today, or yesterday if none yet today) with a study session. */
+  /** Same as RewardsState.streakDays: days in a row with at least one full study session. */
   streak: number
   focusMinutes: number
   sessions: number
