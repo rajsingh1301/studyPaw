@@ -53,10 +53,14 @@ export function postEndpoint<S extends z.ZodType>(
     } catch (err) {
       if (err instanceof AiRateLimitError) {
         const retry = err.retryAfterSeconds ?? 30
+        // A wait of hours means the key's daily quota is used up, not a short spike.
+        const quota = retry > 3600
         return error(
           429,
-          'ai_busy',
-          'The AI is getting a lot of requests right now. Give it a moment and try again.',
+          quota ? 'ai_quota' : 'ai_busy',
+          quota
+            ? "Today's AI limit is used up. AI features will work again tomorrow."
+            : 'The AI is getting a lot of requests right now. Give it a moment and try again.',
           { retryAfterSeconds: retry },
           { 'retry-after': String(retry) }
         )

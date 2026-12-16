@@ -27,7 +27,8 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 | 401 | `unauthorized` | `X-App-Key` missing or wrong |
 | 413 | `too_large` | Body over 32 KB |
 | 429 | `rate_limited` | This IP sent too many requests; see `retryAfterSeconds` / `Retry-After` |
-| 429 | `ai_busy` | Gemini's own rate limit; see `retryAfterSeconds` / `Retry-After` |
+| 429 | `ai_busy` | Gemini is overloaded or rate-limited for a moment; see `retryAfterSeconds` / `Retry-After` |
+| 429 | `ai_quota` | The Gemini key's daily quota is used up (retry is hours away) |
 | 500 | `server_misconfigured` | `APP_KEY` or `GEMINI_API_KEY` not set |
 | 502 | `ai_bad_output` / `ai_failed` | Gemini failed or gave an unusable answer twice |
 
