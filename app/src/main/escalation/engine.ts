@@ -104,6 +104,22 @@ export class EscalationEngine {
     this.tick()
   }
 
+  /**
+   * "This is for study": calm down instantly. Ends an open distraction as
+   * overridden and shows a happy wag. Returns the id of the distraction it ended.
+   */
+  forgive(): string | undefined {
+    if (!this.active) return undefined
+    const now = this.now()
+    const endedId = this.open?.event.id
+    if (this.open) this.endDistraction(now, true)
+    this.level = 0
+    this.focusSince = now
+    this.happyUntil = now + HAPPY_MS
+    this.setMood('happy')
+    return endedId
+  }
+
   /** Call about twice a second. */
   tick(): void {
     if (!this.active) return
