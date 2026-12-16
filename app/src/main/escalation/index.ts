@@ -49,6 +49,11 @@ export function allowCurrentForStudy(): AllowResult {
   return { ok: true, title: win.title }
 }
 
+/** Make the pet happy for a while (used by rewards when a session starts on a streak). */
+export function cheerPet(ms: number): void {
+  engine?.cheer(ms)
+}
+
 export function getPetMood(): PetMood {
   return engine?.getMood() ?? 'idle'
 }
