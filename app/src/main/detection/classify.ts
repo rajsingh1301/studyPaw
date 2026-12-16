@@ -3,6 +3,8 @@ import type { Classification, ClassifiedWindow, WindowInfo } from '@shared/types
 export interface Lists {
   allowlist: string[]
   blocklist: string[]
+  /** Sites the AI should judge from the title (e.g. YouTube). */
+  ambiguous: string[]
 }
 
 /**
@@ -44,9 +46,10 @@ export type ListVerdict = Omit<ClassifiedWindow, 'window'> & { matched?: string 
  *  1. Title allowed for this session ("This is for study")      -> focus    (override)
  *  2. Allowlist matches the app name, or the title of a non-browser app
  *     (e.g. "reddit.ts — Visual Studio Code")                     -> focus    (allowlist)
- *  3. Blocklist matches the title or app                          -> distraction (blocklist)
- *  4. Allowlist matches a browser title (e.g. "Essay - Google Docs") -> focus (allowlist)
- *  5. Otherwise                                                   -> unknown  (default)
+ *  3. Ambiguous list matches (YouTube, Reddit…)                   -> unknown  (ambiguous): ask the AI
+ *  4. Blocklist matches the title or app                          -> distraction (blocklist)
+ *  5. Allowlist matches a browser title (e.g. "Essay - Google Docs") -> focus (allowlist)
+ *  6. Otherwise (e.g. a generic browser tab)                      -> unknown  (default): ask the AI
  */
 export function classifyByLists(win: WindowInfo, lists: Lists, sessionAllowed: ReadonlySet<string>): ListVerdict {
   if (sessionAllowed.has(win.title)) return { classification: 'focus', source: 'override' }
@@ -54,6 +57,9 @@ export function classifyByLists(win: WindowInfo, lists: Lists, sessionAllowed: R
   const appAllow =
     firstMatch(win.app, lists.allowlist) ?? (isBrowser(win.app) ? undefined : firstMatch(win.title, lists.allowlist))
   if (appAllow) return { classification: 'focus', source: 'allowlist', matched: appAllow }
+
+  const ambiguous = firstMatch(win.title, lists.ambiguous) ?? firstMatch(win.app, lists.ambiguous)
+  if (ambiguous) return { classification: 'unknown', source: 'ambiguous', matched: ambiguous }
 
   const block = firstMatch(win.title, lists.blocklist) ?? firstMatch(win.app, lists.blocklist)
   if (block) return { classification: 'distraction', source: 'blocklist', matched: block }

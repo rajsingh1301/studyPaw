@@ -22,16 +22,22 @@ let lastError: string | null = null
 /** Titles the user marked "This is for study" during the current session. */
 const sessionAllowed = new Set<string>()
 
-// ---------- Extension point for ambiguous titles (AI plugs in here later) ----------
+// ---------- Extension point for unknown/ambiguous titles (AI plugs in here) ----------
 
 export type UnknownClassifier = (win: WindowInfo) => Promise<Classification>
 
 let unknownClassifier: UnknownClassifier = async () => 'unknown'
-/** Verdicts from the classifier, by title, so each title is only asked about once. */
-const aiCache = new Map<string, Classification>()
-const pending = new Set<string>()
 
-/** Classify a window the lists can't decide. Returns "unknown" until an AI classifier is plugged in. */
+/**
+ * Classifier verdicts by title for the current study session, so each title is
+ * asked about once. An "unknown" verdict (AI couldn't answer, e.g. offline)
+ * is retried after a minute.
+ */
+const aiCache = new Map<string, { verdict: Classification; at: number }>()
+const pending = new Set<string>()
+const UNKNOWN_RETRY_MS = 60_000
+
+/** Classify a window the lists can't decide (only its title is used). "unknown" if no AI is plugged in. */
 export function classifyUnknown(win: WindowInfo): Promise<Classification> {
   return unknownClassifier(win)
 }
@@ -42,18 +48,20 @@ export function setUnknownClassifier(fn: UnknownClassifier): void {
   aiCache.clear()
 }
 
-/** Ask the classifier in the background; the verdict is used from the next poll on. */
+/**
+ * Cached verdict for this title, asking the classifier in the background on a
+ * miss. Returns undefined while the first answer is pending.
+ */
 function lookupUnknown(win: WindowInfo): Classification | undefined {
   const cached = aiCache.get(win.title)
-  if (cached || pending.has(win.title)) return cached
+  const fresh = cached && (cached.verdict !== 'unknown' || Date.now() - cached.at < UNKNOWN_RETRY_MS)
+  if (fresh || pending.has(win.title)) return cached?.verdict
   pending.add(win.title)
   classifyUnknown(win)
-    .then((c) => {
-      if (c !== 'unknown') aiCache.set(win.title, c)
-    })
-    .catch(() => {})
+    .catch((): Classification => 'unknown')
+    .then((verdict) => aiCache.set(win.title, { verdict, at: Date.now() }))
     .finally(() => pending.delete(win.title))
-  return undefined
+  return cached?.verdict
 }
 
 // ---------- Session overrides ----------
@@ -63,8 +71,18 @@ export function allowForSession(title: string): void {
   sessionAllowed.add(title)
 }
 
-export function clearSessionAllowed(): void {
+/** New study session: forget overrides, AI verdicts and the last window. */
+export function resetSession(): void {
   sessionAllowed.clear()
+  aiCache.clear()
+  lastExternal = null
+}
+
+/** Last window seen that is not StudyPaw itself (what "This is for study" applies to). */
+let lastExternal: WindowInfo | null = null
+
+export function getLastExternalWindow(): WindowInfo | null {
+  return lastExternal
 }
 
 // ---------- Classification ----------
@@ -72,14 +90,19 @@ export function clearSessionAllowed(): void {
 export function classify(win: WindowInfo, ownProcess = false): ClassifiedWindow {
   if (ownProcess) return { window: win, classification: 'focus', source: 'default' }
 
-  const { allowlist, blocklist, useAi } = getSettings().detection
-  const verdict = classifyByLists(win, { allowlist, blocklist }, sessionAllowed)
+  const { allowlist, blocklist, ambiguous, useAi } = getSettings().detection
+  const verdict = classifyByLists(win, { allowlist, blocklist, ambiguous }, sessionAllowed)
   if (verdict.classification !== 'unknown') {
     return { window: win, classification: verdict.classification, source: verdict.source }
   }
-  if (useAi && win.title) {
-    const ai = lookupUnknown(win)
-    if (ai) return { window: win, classification: ai, source: 'ai' }
+
+  // Unknown or ambiguous: ask the AI (title only). Ambiguous sites count as a
+  // distraction when the AI is off or can't answer; other unknowns as unknown.
+  const ai = useAi && win.title ? lookupUnknown(win) : undefined
+  if (ai && ai !== 'unknown') return { window: win, classification: ai, source: 'ai' }
+  if (verdict.source === 'ambiguous') {
+    const waitingForAi = useAi && win.title && ai === undefined
+    return { window: win, classification: waitingForAi ? 'unknown' : 'distraction', source: 'ambiguous' }
   }
   return { window: win, classification: 'unknown', source: 'default' }
 }
@@ -120,7 +143,9 @@ async function poll(): Promise<void> {
     lastError = null
     if (!result) return
     const win: WindowInfo = { app: result.owner.name, title: result.title, timestamp: Date.now() }
-    const classified = classify(win, result.owner.processId === process.pid)
+    const own = result.owner.processId === process.pid
+    if (!own) lastExternal = win
+    const classified = classify(win, own)
 
     bus.emit('detection:window', win)
     send(IPC.detection.window, win)
@@ -167,7 +192,7 @@ function sync(): void {
 export function initDetection(): void {
   bus.on('timer:phaseChanged', ({ from, to }) => {
     // Session overrides last until a new study session begins.
-    if (to === 'study' && from !== 'paused') clearSessionAllowed()
+    if (to === 'study' && from !== 'paused') resetSession()
     studying = to === 'study'
     sync()
   })
