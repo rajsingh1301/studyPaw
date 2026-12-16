@@ -1,0 +1,32 @@
+import { resolve } from 'node:path'
+import { defineConfig } from 'electron-vite'
+import react from '@vitejs/plugin-react'
+
+const shared = { '@shared': resolve('src/shared') }
+
+export default defineConfig({
+  main: {
+    resolve: { alias: shared },
+    build: {
+      // get-windows ships a native binary; keep it out of the bundle
+      externalizeDeps: true
+    }
+  },
+  preload: {
+    resolve: { alias: shared }
+  },
+  renderer: {
+    // Two windows: the main app (src/renderer) and the pet overlay (src/overlay)
+    root: 'src',
+    resolve: { alias: shared },
+    plugins: [react()],
+    build: {
+      rollupOptions: {
+        input: {
+          renderer: resolve('src/renderer/index.html'),
+          overlay: resolve('src/overlay/index.html')
+        }
+      }
+    }
+  }
+})
