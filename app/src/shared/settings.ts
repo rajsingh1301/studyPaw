@@ -1,6 +1,14 @@
 import { z } from 'zod'
 
 export const SettingsSchema = z.object({
+  ui: z
+    .object({
+      /** First-run onboarding finished (or skipped). */
+      onboarded: z.boolean().default(false),
+      /** Show debug panels (mood preview, live detection). */
+      developerMode: z.boolean().default(false)
+    })
+    .prefault({}),
   timer: z
     .object({
       studyMinutes: z.number().int().min(1).max(180).default(25),
