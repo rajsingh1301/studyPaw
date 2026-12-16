@@ -1,0 +1,118 @@
+import { z } from 'zod'
+import type { AiError, AiResult } from '@shared/types'
+import { config } from '../config'
+
+// HTTP client for the StudyPaw backend (backend/api/ai/*). Sends X-App-Key,
+// times out, validates responses with zod and turns every failure into a
+// friendly AiError value instead of throwing.
+//
+// Privacy: only window titles and task/study text are sent.
+
+// ---------- Response shapes of the backend API ----------
+
+const PlanResponse = z.object({
+  chunks: z.array(z.object({ title: z.string(), estimatedSessions: z.number().int().min(1), goal: z.string() })).min(1)
+})
+const ClassifyResponse = z.object({ label: z.enum(['study', 'distraction']), reason: z.string() })
+const QuizResponse = z.object({
+  questions: z
+    .array(
+      z.object({
+        type: z.enum(['multipleChoice', 'shortAnswer']),
+        topic: z.string(),
+        question: z.string(),
+        options: z.array(z.string()),
+        answer: z.string(),
+        explanation: z.string()
+      })
+    )
+    .min(1)
+})
+const GradeResponse = z.object({ correct: z.boolean(), explanation: z.string() })
+
+export type PlanData = z.infer<typeof PlanResponse>
+export type ClassifyData = z.infer<typeof ClassifyResponse>
+export type QuizData = z.infer<typeof QuizResponse>
+export type GradeData = z.infer<typeof GradeResponse>
+
+// ---------- Transport ----------
+
+const TIMEOUT_MS = { plan: 30_000, quiz: 30_000, grade: 20_000, classify: 8_000 } as const
+
+const fail = (error: AiError): AiResult<never> => ({ ok: false, error })
+
+export function isConfigured(): boolean {
+  return Boolean(config.BACKEND_URL) && Boolean(config.APP_KEY) && config.APP_KEY !== 'REPLACE_WITH_APP_KEY'
+}
+
+async function post<T>(path: string, body: unknown, schema: z.ZodType<T>, timeoutMs: number): Promise<AiResult<T>> {
+  if (!isConfigured()) {
+    return fail({
+      kind: 'notConfigured',
+      message: 'AI features need the StudyPaw backend. Set MAIN_VITE_BACKEND_URL and MAIN_VITE_APP_KEY in app/.env.'
+    })
+  }
+
+  let res: Response
+  try {
+    res = await fetch(new URL(path, config.BACKEND_URL), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-app-key': config.APP_KEY },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+  } catch (err) {
+    const name = (err as { name?: string }).name
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      return fail({ kind: 'timeout', message: 'The AI took too long to answer. Please try again.' })
+    }
+    return fail({ kind: 'offline', message: "Can't reach the StudyPaw server. Check your internet connection." })
+  }
+
+  let json: unknown
+  try {
+    json = await res.json()
+  } catch {
+    json = undefined
+  }
+
+  if (!res.ok) {
+    const apiError = (json as { error?: { code?: string; message?: string; retryAfterSeconds?: number } })?.error
+    const retry = apiError?.retryAfterSeconds ?? (Number(res.headers.get('retry-after')) || undefined)
+    if (res.status === 429) {
+      const wait = retry ? ` Try again in ${retry}s.` : ' Try again in a minute.'
+      return fail({
+        kind: 'rateLimited',
+        message:
+          apiError?.code === 'ai_busy' ? `The AI is busy right now.${wait}` : `Slow down a little — too many AI requests.${wait}`,
+        ...(retry ? { retryAfterSeconds: retry } : {})
+      })
+    }
+    if (res.status === 401) {
+      return fail({ kind: 'unauthorized', message: "The app key doesn't match the server's APP_KEY." })
+    }
+    return fail({ kind: 'server', message: apiError?.message ?? `The server had a problem (${res.status}). Please try again.` })
+  }
+
+  const parsed = schema.safeParse(json)
+  if (!parsed.success) return fail({ kind: 'badResponse', message: 'The server sent an unexpected answer. Please try again.' })
+  return { ok: true, data: parsed.data }
+}
+
+// ---------- Endpoints ----------
+
+export function plan(input: { taskTitle: string; taskNotes: string; studyMinutes: number }): Promise<AiResult<PlanData>> {
+  return post('/api/ai/plan', input, PlanResponse, TIMEOUT_MS.plan)
+}
+
+export function classify(input: { windowTitle: string; currentTaskTitle?: string }): Promise<AiResult<ClassifyData>> {
+  return post('/api/ai/classify', input, ClassifyResponse, TIMEOUT_MS.classify)
+}
+
+export function quiz(input: { content: string }): Promise<AiResult<QuizData>> {
+  return post('/api/ai/quiz', input, QuizResponse, TIMEOUT_MS.quiz)
+}
+
+export function grade(input: { question: string; expectedAnswer: string; userAnswer: string }): Promise<AiResult<GradeData>> {
+  return post('/api/ai/grade', input, GradeResponse, TIMEOUT_MS.grade)
+}
