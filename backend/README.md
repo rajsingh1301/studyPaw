@@ -107,6 +107,10 @@ vercel deploy --prod
 
 Repeat the `vercel env add` lines with `preview` instead of `production` if you want preview deployments to work too.
 
+### Automatic deploys (current setup)
+
+The Vercel project `studypaw-backend` is linked to the GitHub repo with **Root Directory = `backend`**, so every push to `main` deploys the backend automatically. Keep that Root Directory setting: with `.`, Vercel builds the repo root, finds no API and every endpoint returns 404. For a manual deploy, run `vercel deploy --prod` from the **repo root** (not from `backend/`).
+
 ### 3. Check it
 
 ```bash
