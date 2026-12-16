@@ -4,6 +4,13 @@ import type { AllowResult, DistractionEvent } from '@shared/types'
 import { useTimer } from '../timer/useTimer'
 import './override.css'
 
+/** True when the window title says nothing beyond the app/site name (e.g. "YouTube"). */
+function bareTitle(e: DistractionEvent): boolean {
+  const title = e.window.title.trim().toLowerCase()
+  const app = e.window.app.trim().toLowerCase()
+  return !title || title === app || /^(youtube|reddit|instagram|tiktok|netflix|twitch)$/.test(title)
+}
+
 /** "This is for study" on Home: allows the last window for this session and calms the pup. */
 export function StudyOverrideButton() {
   const timer = useTimer()
@@ -33,7 +40,13 @@ export function StudyOverrideButton() {
     <div className={open ? 'override alert' : 'override'}>
       {open && (
         <div className="override-what">
-          Your pup thinks <strong>{open.window.title}</strong> is a distraction.
+          Your pup thinks <strong>{open.window.title || open.window.app}</strong> is a distraction.
+          {bareTitle(open) && (
+            <div className="override-hint">
+              This window doesn't show which video or page is open (apps like the YouTube app hide it), so your pup
+              can't tell a lecture from fun. Watch in a browser tab instead, or press the button if it's for study.
+            </div>
+          )}
         </div>
       )}
       <button className="btn override-btn" onClick={() => void allow()}>
