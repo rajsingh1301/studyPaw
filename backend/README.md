@@ -37,6 +37,7 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 |---|---|---|
 | `GEMINI_API_KEY` | yes | Your key from Google AI Studio. Secret. |
 | `GEMINI_MODEL` | no | Model id. Default `gemini-3.8-flash` (latest Flash model). |
+| `GEMINI_FALLBACK_MODEL` | no | Tried when the main model is overloaded (503) or rate-limited (429). Default `gemini-3.6-flash`; set empty to disable. |
 | `APP_KEY` | yes | A long random string. The desktop app sends the same value as `X-App-Key`. |
 | `RATE_LIMIT_PER_MINUTE` | no | Requests per IP per minute. Default `30`. |
 

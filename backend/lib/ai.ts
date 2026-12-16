@@ -12,6 +12,8 @@ import { z } from 'zod'
  */
 
 export const DEFAULT_MODEL = 'gemini-3.8-flash'
+/** Tried when the main model is overloaded (503) or rate-limited (429). */
+export const DEFAULT_FALLBACK_MODEL = 'gemini-3.6-flash'
 
 export class AiRateLimitError extends Error {
   constructor(public retryAfterSeconds?: number) {
@@ -37,20 +39,41 @@ const geminiCaller: ModelCaller = async ({ system, prompt, jsonSchema, model }) 
   if (!apiKey) throw new AiConfigError('GEMINI_API_KEY is not set')
   client ??= new GoogleGenAI({ apiKey })
 
-  try {
-    const interaction = await client.interactions.create({
-      model,
+  const call = (m: string) =>
+    client!.interactions.create({
+      model: m,
       system_instruction: system,
       input: prompt,
       store: false,
+      // Short structured answers don't need long reasoning; keeps latency down.
+      generation_config: { thinking_level: 'low' },
       response_format: { type: 'text', mime_type: 'application/json', schema: jsonSchema }
     })
-    return interaction.output_text ?? ''
+
+  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL
+  try {
+    return (await call(model)).output_text ?? ''
   } catch (err) {
-    const status = (err as { status?: number }).status
-    if (status === 429) throw new AiRateLimitError(retryAfterFrom(err))
-    throw err
+    if (!isBusy(err)) throw err
+    if (fallback && fallback !== model) {
+      console.warn(`[ai] ${model} busy (${statusOf(err)}); trying ${fallback}`)
+      try {
+        return (await call(fallback)).output_text ?? ''
+      } catch (err2) {
+        if (isBusy(err2)) throw new AiRateLimitError(retryAfterFrom(err2) ?? retryAfterFrom(err))
+        throw err2
+      }
+    }
+    throw new AiRateLimitError(retryAfterFrom(err))
   }
+}
+
+const statusOf = (err: unknown) => (err as { status?: number }).status
+
+/** Rate-limited (429) or overloaded (503): worth trying another model / later. */
+function isBusy(err: unknown): boolean {
+  const status = statusOf(err)
+  return status === 429 || status === 503
 }
 
 function retryAfterFrom(err: unknown): number | undefined {
