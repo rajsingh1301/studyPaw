@@ -57,7 +57,7 @@ function ListEditor({
         }}
       >
         <input value={draft} placeholder="Add a word or site name…" onChange={(e) => setDraft(e.target.value)} />
-        <button className="det-btn" type="submit" disabled={!draft.trim()}>
+        <button className="btn small" type="submit" disabled={!draft.trim()}>
           Add
         </button>
       </form>
@@ -104,14 +104,14 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
   const d = settings.detection
 
   return (
-    <fieldset className="det-settings">
+    <fieldset className="section">
       <legend>Distraction detection</legend>
 
-      <label className="det-row">
+      <label className="row">
         <span>Watch the active window</span>
         <input type="checkbox" checked={d.enabled} onChange={(e) => save({ enabled: e.target.checked })} />
       </label>
-      <label className="det-row">
+      <label className="row">
         <span>
           Ask AI about titles on neither list
           <small className="muted"> — only the window title is sent</small>
@@ -146,7 +146,7 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
         the window title and your current task's title are ever sent.
       </p>
       <button
-        className="det-btn"
+        className="btn small"
         onClick={() =>
           save({
             blocklist: DEFAULT_SETTINGS.detection.blocklist,

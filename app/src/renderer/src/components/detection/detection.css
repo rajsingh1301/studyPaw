@@ -1,13 +1,3 @@
-.det-settings {
-  max-width: 560px;
-  border: 1px solid #e6d6c0;
-  border-radius: 14px;
-  padding: 16px 20px;
-  margin: 0 0 24px;
-  background: #fff;
-}
-.det-settings legend { font-weight: 600; padding: 0 6px; }
-.det-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }
 .det-list { margin-top: 14px; }
 .det-list-head { margin-bottom: 6px; }
 .det-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -34,16 +24,6 @@
 .det-chip button:hover { background: rgba(0, 0, 0, 0.08); }
 .det-add { display: flex; gap: 6px; margin-top: 8px; }
 .det-add input { flex: 1; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #d9c6ad; }
-.det-btn {
-  font: inherit;
-  padding: 6px 14px;
-  border-radius: 8px;
-  border: 1px solid #d9c6ad;
-  background: #fdf8f1;
-  cursor: pointer;
-}
-.det-btn:hover:not(:disabled) { background: #f3e7d6; }
-.det-btn:disabled { opacity: 0.45; cursor: default; }
 .det-help { font-size: 13px; }
 .det-debug { margin-top: 16px; border-top: 1px dashed #e6d6c0; padding-top: 10px; }
 .det-debug summary { cursor: pointer; color: #6b5c4d; }

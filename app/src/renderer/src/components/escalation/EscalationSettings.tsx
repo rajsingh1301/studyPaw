@@ -36,11 +36,11 @@ export function EscalationSettings({ settings }: { settings: Settings }) {
   }
 
   return (
-    <fieldset className="timer-settings">
+    <fieldset className="section">
       <legend>When you get distracted</legend>
       <p className="muted">Seconds since you switched to a distracting window. The pup starts out watching.</p>
       {FIELDS.map(({ key, label, unit, min, max }) => (
-        <label key={key} className="timer-settings-row">
+        <label key={key} className="row">
           <span>{label}</span>
           <span>
             <input
@@ -55,7 +55,7 @@ export function EscalationSettings({ settings }: { settings: Settings }) {
           </span>
         </label>
       ))}
-      <div className="timer-settings-actions">
+      <div className="row-actions">
         <button className="btn primary" disabled={!inRange || !ordered || !dirty} onClick={() => void save()}>
           Save
         </button>
@@ -75,9 +75,9 @@ export function EscalationSettings({ settings }: { settings: Settings }) {
         >
           Defaults
         </button>
-        {saved && <span className="muted">Saved ✓</span>}
-        {!inRange && <span className="timer-settings-error">Use whole numbers in range.</span>}
-        {inRange && !ordered && <span className="timer-settings-error">Times must go up: suspicious &lt; frowning &lt; growling &lt; barking.</span>}
+        {saved && <span className="ok-text">Saved ✓</span>}
+        {!inRange && <span className="error-text">Use whole numbers in range.</span>}
+        {inRange && !ordered && <span className="error-text">Times must go up: suspicious &lt; frowning &lt; growling &lt; barking.</span>}
       </div>
     </fieldset>
   )

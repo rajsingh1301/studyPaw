@@ -53,15 +53,15 @@ export function PetSettings({ settings }: { settings: Settings }) {
   }
 
   return (
-    <fieldset className="pet-settings">
+    <fieldset className="section">
       <legend>Pet</legend>
 
-      <label className="pet-row">
+      <label className="row">
         <span>Show pet</span>
         <input type="checkbox" checked={pet.visible} onChange={(e) => save({ visible: e.target.checked })} />
       </label>
 
-      <label className="pet-row">
+      <label className="row">
         <span>
           Always show
           <small className="muted"> — otherwise the pet hides while the timer is stopped</small>
@@ -74,7 +74,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
         />
       </label>
 
-      <label className="pet-row">
+      <label className="row">
         <span>Corner</span>
         <select value={pet.corner} onChange={(e) => save({ corner: e.target.value as PetValues['corner'] })}>
           {(Object.keys(CORNERS) as PetValues['corner'][]).map((c) => (
@@ -85,7 +85,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
         </select>
       </label>
 
-      <label className="pet-row">
+      <label className="row">
         <span>Size</span>
         <span className="pet-range">
           <input
@@ -102,7 +102,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
         </span>
       </label>
 
-      <label className="pet-row">
+      <label className="row">
         <span>Bark volume</span>
         <span className="pet-range">
           <input
@@ -118,7 +118,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
         </span>
       </label>
 
-      <label className="pet-row">
+      <label className="row">
         <span>
           Visual-only mode
           <small className="muted"> — no sound, the pup shakes instead</small>
@@ -128,7 +128,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
 
       <details className="pet-debug">
         <summary>Debug preview</summary>
-        <label className="pet-row">
+        <label className="row">
           <span>Mood</span>
           <select value={previewMood} onChange={(e) => preview(e.target.value as PetMood)}>
             {(Object.keys(MOODS) as PetMood[]).map((m) => (
@@ -138,7 +138,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
             ))}
           </select>
         </label>
-        <div className="pet-row">
+        <div className="row">
           <span>Accessories</span>
           <span className="pet-acc">
             {(Object.keys(ACCESSORIES) as Accessory[]).map((a) => (

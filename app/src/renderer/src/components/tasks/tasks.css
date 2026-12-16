@@ -14,7 +14,6 @@
 .current-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a6a; }
 .current-title { font-weight: 700; font-size: 17px; margin: 2px 0; }
 .current-goal { font-size: 14px; }
-.link-btn { border: 0; background: none; color: #c0603f; font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
 
 .task-form { display: flex; flex-direction: column; gap: 8px; max-width: 720px; margin-bottom: 20px; }
 .task-input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #d9c6ad; background: #fff; }
@@ -33,7 +32,6 @@ textarea.task-input { resize: vertical; }
 .task-notes { color: #6b5c4d; font-size: 14px; white-space: pre-wrap; margin-top: 2px; }
 .task-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .task-actions .btn { padding: 5px 10px; font-size: 13px; }
-.btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; }
 .due { display: inline-block; margin-top: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #eee8df; color: #6b5c4d; }
 .due.overdue { background: #fbe1dc; color: #8c2f1f; }
 .done-heading { margin: 24px 0 10px; font-size: 15px; color: #8a7a6a; }

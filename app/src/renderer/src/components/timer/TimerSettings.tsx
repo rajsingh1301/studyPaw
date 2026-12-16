@@ -28,10 +28,10 @@ export function TimerSettings({ settings }: { settings: Settings }) {
   }
 
   return (
-    <fieldset className="timer-settings">
+    <fieldset className="section">
       <legend>Pomodoro timer</legend>
       {FIELDS.map(({ key, label, unit, min, max }) => (
-        <label key={key} className="timer-settings-row">
+        <label key={key} className="row">
           <span>{label}</span>
           <span>
             <input
@@ -46,12 +46,12 @@ export function TimerSettings({ settings }: { settings: Settings }) {
           </span>
         </label>
       ))}
-      <div className="timer-settings-actions">
+      <div className="row-actions">
         <button className="btn primary" disabled={!valid || !dirty} onClick={() => void save()}>
           Save
         </button>
-        {saved && <span className="muted">Saved ✓</span>}
-        {!valid && <span className="timer-settings-error">Check the values are whole numbers in range.</span>}
+        {saved && <span className="ok-text">Saved ✓</span>}
+        {!valid && <span className="error-text">Check the values are whole numbers in range.</span>}
       </div>
       <p className="muted">Changes apply from the next phase if a timer is running.</p>
     </fieldset>
