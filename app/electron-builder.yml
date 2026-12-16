@@ -1,4 +1,4 @@
-# Packaging config. Windows installer: npm run build:win
+# Packaging config. Windows installer: npm run build:win · Mac app: npm run build:mac
 appId: com.studypaw.app
 productName: StudyPaw
 copyright: Copyright © 2026 StudyPaw
@@ -27,6 +27,17 @@ win:
       arch: [x64]
   icon: resources/icon.ico
   artifactName: ${productName}-Setup-${version}.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  icon: resources/icon.png
+  category: public.app-category.education
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  # Window titles on macOS need the Screen Recording permission.
+  extendInfo:
+    NSScreenCaptureUsageDescription: StudyPaw reads the title of the active window to notice distractions. It never records your screen.
 
 nsis:
   oneClick: false

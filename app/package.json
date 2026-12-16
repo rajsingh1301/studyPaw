@@ -15,7 +15,8 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "fetch:win-binary": "node scripts/fetch-win-binary.mjs",
-    "build:win": "npm run build && npm run fetch:win-binary && electron-builder --win --x64"
+    "build:win": "npm run build && npm run fetch:win-binary && electron-builder --win --x64",
+    "build:mac": "npm run build && electron-builder --mac"
   },
   "dependencies": {
     "@mapbox/node-pre-gyp": "^2.0.3",
