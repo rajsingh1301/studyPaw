@@ -126,6 +126,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
         <input type="checkbox" checked={pet.visualOnly} onChange={(e) => save({ visualOnly: e.target.checked })} />
       </label>
 
+      {settings.ui.developerMode && (
       <details className="pet-debug">
         <summary>Debug preview</summary>
         <label className="row">
@@ -154,6 +155,7 @@ export function PetSettings({ settings }: { settings: Settings }) {
           is hidden, so turn on "Always show" to preview.
         </p>
       </details>
+      )}
     </fieldset>
   )
 }

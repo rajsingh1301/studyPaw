@@ -6,6 +6,7 @@ import '../components/timer/timer.css'
 import { PetSettings } from '../components/pet/PetSettings'
 import { DetectionSettings } from '../components/detection/DetectionSettings'
 import { EscalationSettings } from '../components/escalation/EscalationSettings'
+import { AdvancedSettings } from '../components/settings/AdvancedSettings'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -18,12 +19,13 @@ export function SettingsPage() {
   if (!settings) return <p>Loading…</p>
 
   return (
-    <section>
+    <section className="page-narrow">
       <h2>Settings</h2>
       <TimerSettings settings={settings} />
       <PetSettings settings={settings} />
       <DetectionSettings settings={settings} />
       <EscalationSettings settings={settings} />
+      <AdvancedSettings settings={settings} />
     </section>
   )
 }

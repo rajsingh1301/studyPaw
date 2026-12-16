@@ -158,7 +158,7 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
         Reset lists to defaults
       </button>
 
-      <DebugPanel enabled={d.enabled} />
+      {settings.ui.developerMode && <DebugPanel enabled={d.enabled} />}
     </fieldset>
   )
 }
