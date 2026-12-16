@@ -1,0 +1,25 @@
+{
+  "name": "studypaw-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StudyPaw serverless backend (Vercel). Holds all secrets; the desktop app calls it with X-App-Key.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vercel dev",
+    "typecheck": "tsc --noEmit",
+    "test:endpoints": "node scripts/test-endpoints.mjs",
+    "local": "node scripts/local-server.mjs",
+    "local:mock": "node scripts/local-server.mjs --mock"
+  },
+  "dependencies": {
+    "@google/genai": "^3.10.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

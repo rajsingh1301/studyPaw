@@ -1,0 +1,3 @@
+.local-build/
+.vercel/
+.env*.local
