@@ -1,7 +1,7 @@
 // Local stand-in for Vercel: compiles api/ + lib/ with tsc and serves the
 // endpoints on http://localhost:3000. Reads backend/.env.local if present.
 //
-//   npm run local          -> real Gemini (needs GEMINI_API_KEY in .env.local)
+//   npm run local          -> real AI via Vercel AI Gateway (needs VERCEL_OIDC_TOKEN from `vercel env pull .env.local`, or AI_GATEWAY_API_KEY)
 //   npm run local:mock     -> fake model answers, no key needed (for testing plumbing)
 //   LOG_PROMPTS=1 npm run local:mock -> also print what would be sent to the model
 //
