@@ -203,20 +203,74 @@ export interface QuizState {
 // ---------- Reports ----------
 
 export interface SessionSummary {
+  /** Same id as the timer's study session (links distractions, overrides and quiz results). */
   id: string
   startedAt: number
   endedAt: number
-  /** Total planned study time in ms. */
+  /** Time actually spent in the study phase, excluding pauses, in ms. */
   studyMs: number
-  /** Time spent distracted in ms. */
+  /** Time spent distracted in ms (distractions marked "for study" don't count). */
   distractedMs: number
-  /** 0–100. */
+  /** 0–100: % of study time focused, minus a penalty per distraction. */
   focusScore: number
   distractions: DistractionEvent[]
+  /** "This is for study" presses during the session. */
   overrides: number
+  /** Ids of tasks marked done during the session or its break. */
   tasksCompleted: string[]
+  /** Titles of those tasks, kept in case a task is later deleted. */
+  completedTaskTitles: string[]
+  /** Current task and session goal (plan chunk) when the session started. */
+  taskTitle?: string
+  goalTitle?: string
+  /** Quiz answered in the break after this session. */
   quizResults: QuizResult[]
   xpEarned: number
+}
+
+/** A site or app that distracted the user. */
+export interface SiteStat {
+  /** Site/app name taken from the window title (e.g. "YouTube"). */
+  site: string
+  count: number
+  ms: number
+}
+
+export interface QuizScore {
+  correct: number
+  answered: number
+  skipped: number
+}
+
+/** Everything the Report page shows for one session. */
+export interface SessionReport {
+  summary: SessionSummary
+  topSites: SiteStat[]
+  quiz: QuizScore
+  /** Most-missed quiz topics overall. */
+  weakTopics: WeakTopic[]
+}
+
+export interface DayStat {
+  /** Local date, YYYY-MM-DD. */
+  date: string
+  focusMinutes: number
+  sessions: number
+}
+
+/** The last 7 days, oldest first. */
+export interface WeeklyReport {
+  days: DayStat[]
+  /** Consecutive days (up to today, or yesterday if none yet today) with a study session. */
+  streak: number
+  focusMinutes: number
+  sessions: number
+  /** Average focus score over the week's sessions, or null with none. */
+  avgFocusScore: number | null
+  topSites: SiteStat[]
+  overrides: number
+  quiz: QuizScore
+  tasksCompleted: number
 }
 
 // ---------- Rewards ----------
