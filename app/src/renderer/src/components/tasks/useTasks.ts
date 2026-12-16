@@ -20,13 +20,23 @@ export function useTasks(): { tasks: Task[] | null; current: CurrentTask } {
   return { tasks, current }
 }
 
-/** Cached plan for a task (never calls the AI). */
-export function useCachedPlan(taskId: string | null): [TaskPlan | null, (p: TaskPlan | null) => void] {
+/**
+ * Cached plan for a task (never calls the AI). Re-reads whenever `refreshKey`
+ * changes, e.g. when a chunk of a just-made plan is picked as the session goal.
+ */
+export function useCachedPlan(
+  taskId: string | null,
+  refreshKey: unknown = null
+): [TaskPlan | null, (p: TaskPlan | null) => void] {
   const [plan, setPlan] = useState<TaskPlan | null>(null)
   useEffect(() => {
-    setPlan(null)
-    if (taskId) void window.studypaw.invoke<TaskPlan | null>(IPC.ai.getPlan, taskId).then(setPlan)
-  }, [taskId])
+    let alive = true
+    if (!taskId) setPlan(null)
+    else void window.studypaw.invoke<TaskPlan | null>(IPC.ai.getPlan, taskId).then((p) => alive && setPlan(p))
+    return () => {
+      alive = false
+    }
+  }, [taskId, refreshKey])
   return [plan, setPlan]
 }
 

@@ -5,7 +5,7 @@ import './tasks.css'
 /** "Working on: …" banner with the session goal, shown on Home and Tasks. */
 export function CurrentTaskBar({ onPick }: { onPick?: () => void }) {
   const { tasks, current } = useTasks()
-  const [plan] = useCachedPlan(current.taskId)
+  const [plan] = useCachedPlan(current.taskId, current.chunkId)
   const task: Task | undefined = tasks?.find((t) => t.id === current.taskId)
   const chunk = plan?.chunks.find((c) => c.id === current.chunkId)
 
