@@ -39,7 +39,7 @@ export const IPC = {
   settings: {
     /** invoke: () => Settings */
     get: 'settings:get',
-    /** invoke: (patch: DeepPartial<Settings>) => Settings */
+    /** invoke: (patch: SettingsPatch) => Settings */
     set: 'settings:set',
     /** push: Settings */
     changed: 'settings:changed'

@@ -36,3 +36,6 @@ export const SettingsSchema = z.object({
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const DEFAULT_SETTINGS: Settings = SettingsSchema.parse({})
+
+/** Partial update accepted by settings:set — each section may be partially specified. */
+export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> }
