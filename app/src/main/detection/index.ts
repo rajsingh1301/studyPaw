@@ -90,9 +90,33 @@ function send(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
 }
 
+// macOS needs the Screen Recording permission to read window titles. Without
+// it, keep working on app names alone and re-check for the permission now and then.
+const TITLE_RECHECK_MS = 30_000
+let titlesUnavailableSince: number | null = null
+
+async function readActiveWindow(): ReturnType<typeof activeWindow> {
+  const tryTitles = titlesUnavailableSince === null || Date.now() - titlesUnavailableSince > TITLE_RECHECK_MS
+  if (tryTitles) {
+    try {
+      const result = await activeWindow({ accessibilityPermission: false, screenRecordingPermission: true })
+      if (titlesUnavailableSince !== null) console.info('[detection] window titles available again')
+      titlesUnavailableSince = null
+      return result
+    } catch (err) {
+      if (process.platform !== 'darwin') throw err
+      if (titlesUnavailableSince === null) {
+        console.warn('[detection] no Screen Recording permission: using app names only (titles will be empty)')
+      }
+      titlesUnavailableSince = Date.now()
+    }
+  }
+  return activeWindow({ accessibilityPermission: false, screenRecordingPermission: false })
+}
+
 async function poll(): Promise<void> {
   try {
-    const result = await activeWindow({ accessibilityPermission: false, screenRecordingPermission: true })
+    const result = await readActiveWindow()
     lastError = null
     if (!result) return
     const win: WindowInfo = { app: result.owner.name, title: result.title, timestamp: Date.now() }
