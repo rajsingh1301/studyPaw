@@ -3,11 +3,13 @@ import type { TimerPhase } from '@shared/types'
 import { getLastExternalWindow } from '../detection'
 import { allowCurrentForStudy } from '../escalation'
 import { bus } from '../eventBus'
-import { getTimerState } from '../timer'
+import type { SettingsPatch } from '@shared/settings'
+import { getSettings, setSettings } from '../settings/store'
+import { getTimerState, pauseTimer, resumeTimer, startTimer } from '../timer'
 import { PAW_COLOR16, PAW_COLOR32, PAW_TEMPLATE16, PAW_TEMPLATE32 } from './icons'
 
-// Tray / menu bar icon with "This is for study", so the pup can be calmed
-// without switching to the StudyPaw window.
+// Tray / menu bar icon: timer controls, "This is for study", show/hide the
+// pet and quit, without switching to the StudyPaw window.
 
 let tray: Tray | null = null
 let showMain: () => void = () => {}
@@ -48,14 +50,32 @@ function rebuild(): void {
   shownTitle = title ?? null
 
   const status = studying ? `${PHASE_LABEL[phase]} · session ${sessionNumber}` : PHASE_LABEL[phase]
+  const timerItem: Electron.MenuItemConstructorOptions =
+    phase === 'idle'
+      ? { label: '▶ Start studying', click: () => startTimer() }
+      : phase === 'paused'
+        ? { label: '▶ Resume', click: () => resumeTimer() }
+        : { label: '⏸ Pause', click: () => pauseTimer() }
+  const petShown = getSettings().pet.visible
+
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: status, enabled: false },
+      timerItem,
       { type: 'separator' },
       {
         label: title ? `🐾 This is for study: ${truncate(title)}` : '🐾 This is for study',
         enabled: studying && Boolean(title),
         click: allow
+      },
+      {
+        label: 'Show pet',
+        type: 'checkbox',
+        checked: petShown,
+        click: () => {
+          const patch: SettingsPatch = { pet: { visible: !petShown } }
+          setSettings(patch)
+        }
       },
       { type: 'separator' },
       { label: 'Open StudyPaw', click: () => showMain() },
@@ -72,6 +92,7 @@ export function initTray(options: { showMain: () => void }): void {
   if (process.platform !== 'darwin') tray.on('click', () => showMain())
 
   bus.on('timer:phaseChanged', rebuild)
+  bus.on('settings:changed', rebuild)
   bus.on('detection:window', () => {
     // Keep the menu's window title current, but only rebuild when it changes.
     const title = getLastExternalWindow()?.title ?? null
