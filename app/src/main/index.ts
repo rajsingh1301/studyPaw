@@ -12,6 +12,7 @@ import { initTasks } from './tasks'
 import { initAi } from './ai'
 import { initReport } from './report'
 import { initRewards } from './rewards'
+import { getPetMood, initEscalation } from './escalation'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const preload = join(here, '../preload/index.mjs')
@@ -47,14 +48,16 @@ function createMainWindow(): void {
 /** Place the overlay in its corner at its size, and show/hide it, from settings. */
 function layoutOverlay(): void {
   if (!overlayWindow) return
-  const { corner, size, visible } = getSettings().pet
+  const { corner, size, visible, alwaysShow } = getSettings().pet
+  // The pet hides while the timer is idle, unless "always show" is on.
+  const show = visible && (alwaysShow || getTimerState().phase !== 'idle')
   const { workArea } = screen.getPrimaryDisplay()
   const margin = 16
   const x = corner.endsWith('Left') ? workArea.x + margin : workArea.x + workArea.width - size - margin
   const y = corner.startsWith('top') ? workArea.y + margin : workArea.y + workArea.height - size - margin
   overlayWindow.setBounds({ x, y, width: size, height: size })
-  if (visible && !overlayWindow.isVisible()) overlayWindow.showInactive()
-  if (!visible && overlayWindow.isVisible()) overlayWindow.hide()
+  if (show && !overlayWindow.isVisible()) overlayWindow.showInactive()
+  if (!show && overlayWindow.isVisible()) overlayWindow.hide()
 }
 
 function createOverlayWindow(): void {
@@ -85,6 +88,8 @@ function createOverlayWindow(): void {
   overlayWindow.setIgnoreMouseEvents(true, { forward: true })
   overlayWindow.on('closed', () => (overlayWindow = null))
   overlayWindow.once('ready-to-show', layoutOverlay)
+  // Tell a freshly (re)loaded overlay what mood the pet is in.
+  overlayWindow.webContents.on('did-finish-load', () => overlayWindow?.webContents.send(IPC.pet.setMood, getPetMood()))
   loadEntry(overlayWindow, 'overlay')
 }
 
@@ -100,6 +105,7 @@ function registerCoreIpc(): void {
 
   bus.on('settings:changed', (s) => broadcast(IPC.settings.changed, s))
   bus.on('settings:changed', () => layoutOverlay())
+  bus.on('timer:phaseChanged', () => layoutOverlay())
   bus.on('timer:state', (s) => broadcast(IPC.timer.state, s))
   bus.on('pet:mood', (m) => broadcast(IPC.pet.setMood, m))
 
@@ -117,6 +123,7 @@ void app.whenReady().then(() => {
   initAi()
   initReport()
   initRewards()
+  initEscalation()
 
   createMainWindow()
   createOverlayWindow()
