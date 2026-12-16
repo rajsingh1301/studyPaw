@@ -75,7 +75,7 @@ async function broadcastTasks(): Promise<void> {
 
 const CURRENT_FILE = () => dataPath('current-task.json')
 
-function setCurrent(next: CurrentTask): CurrentTask {
+export function setCurrent(next: CurrentTask): CurrentTask {
   current = { taskId: next.taskId ?? null, chunkId: next.taskId ? (next.chunkId ?? null) : null }
   writeJson(CURRENT_FILE(), current)
   bus.emit('tasks:current', getCurrent())
