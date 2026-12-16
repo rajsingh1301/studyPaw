@@ -37,7 +37,8 @@ export type GradeData = z.infer<typeof GradeResponse>
 
 // ---------- Transport ----------
 
-const TIMEOUT_MS = { plan: 30_000, quiz: 30_000, grade: 20_000, classify: 8_000 } as const
+// Generous: Gemini can take tens of seconds when busy. The UI shows progress meanwhile.
+const TIMEOUT_MS = { plan: 75_000, quiz: 75_000, grade: 45_000, classify: 20_000 } as const
 
 const fail = (error: AiError): AiResult<never> => ({ ok: false, error })
 
