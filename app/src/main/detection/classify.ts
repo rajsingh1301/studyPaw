@@ -1,0 +1,65 @@
+import type { Classification, ClassifiedWindow, WindowInfo } from '@shared/types'
+
+export interface Lists {
+  allowlist: string[]
+  blocklist: string[]
+}
+
+/**
+ * True if `term` appears in `text` as a whole word/phrase (case-insensitive).
+ * "Word" matches "Report.docx - Word" but not "WordPress" or "Password".
+ */
+export function matchesTerm(text: string, term: string): boolean {
+  const t = term.trim().toLowerCase()
+  if (!t) return false
+  const hay = text.toLowerCase()
+  const isWordChar = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}]/u.test(c)
+  let from = 0
+  for (;;) {
+    const i = hay.indexOf(t, from)
+    if (i < 0) return false
+    // Only require a boundary on sides where the term itself starts/ends with a word character.
+    const okBefore = !isWordChar(t[0]) || !isWordChar(hay[i - 1])
+    const okAfter = !isWordChar(t[t.length - 1]) || !isWordChar(hay[i + t.length])
+    if (okBefore && okAfter) return true
+    from = i + 1
+  }
+}
+
+const BROWSERS = ['chrome', 'edge', 'firefox', 'safari', 'brave', 'opera', 'arc', 'vivaldi', 'chromium']
+
+/** Web browsers show any site in their title, so the blocklist must win there. */
+export function isBrowser(app: string): boolean {
+  return BROWSERS.some((b) => matchesTerm(app, b))
+}
+
+function firstMatch(text: string, terms: string[]): string | undefined {
+  return terms.find((term) => matchesTerm(text, term))
+}
+
+export type ListVerdict = Omit<ClassifiedWindow, 'window'> & { matched?: string }
+
+/**
+ * Classify a window using the lists only. Order:
+ *  1. Title allowed for this session ("This is for study")      -> focus    (override)
+ *  2. Allowlist matches the app name, or the title of a non-browser app
+ *     (e.g. "reddit.ts — Visual Studio Code")                     -> focus    (allowlist)
+ *  3. Blocklist matches the title or app                          -> distraction (blocklist)
+ *  4. Allowlist matches a browser title (e.g. "Essay - Google Docs") -> focus (allowlist)
+ *  5. Otherwise                                                   -> unknown  (default)
+ */
+export function classifyByLists(win: WindowInfo, lists: Lists, sessionAllowed: ReadonlySet<string>): ListVerdict {
+  if (sessionAllowed.has(win.title)) return { classification: 'focus', source: 'override' }
+
+  const appAllow =
+    firstMatch(win.app, lists.allowlist) ?? (isBrowser(win.app) ? undefined : firstMatch(win.title, lists.allowlist))
+  if (appAllow) return { classification: 'focus', source: 'allowlist', matched: appAllow }
+
+  const block = firstMatch(win.title, lists.blocklist) ?? firstMatch(win.app, lists.blocklist)
+  if (block) return { classification: 'distraction', source: 'blocklist', matched: block }
+
+  const titleAllow = firstMatch(win.title, lists.allowlist)
+  if (titleAllow) return { classification: 'focus', source: 'allowlist', matched: titleAllow }
+
+  return { classification: 'unknown' satisfies Classification, source: 'default' }
+}

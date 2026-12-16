@@ -25,12 +25,14 @@ export const SettingsSchema = z.object({
   detection: z
     .object({
       enabled: z.boolean().default(true),
-      /** Substrings (case-insensitive) of titles/apps that always count as focus. */
-      allowlist: z.array(z.string()).default(['Visual Studio Code', 'Notion', 'Anki', '.pdf']),
-      /** Substrings (case-insensitive) of titles/apps that always count as distraction. */
+      /** Whole words/phrases (case-insensitive) in titles/apps that count as focus. */
+      allowlist: z
+        .array(z.string())
+        .default(['Visual Studio Code', 'VS Code', 'Notion', 'Acrobat', 'Microsoft Word', 'Word', 'Google Docs']),
+      /** Whole words/phrases (case-insensitive) in titles/apps that count as distraction. */
       blocklist: z
         .array(z.string())
-        .default(['YouTube', 'Netflix', 'Instagram', 'Reddit', 'TikTok', 'Twitter', 'X.com', 'Facebook']),
+        .default(['YouTube', 'Instagram', 'Netflix', 'Discord', 'Reddit', 'Twitter', 'X.com', '/ X', 'Facebook']),
       /** Ask the backend AI to classify titles matching neither list. */
       useAi: z.boolean().default(true)
     })
