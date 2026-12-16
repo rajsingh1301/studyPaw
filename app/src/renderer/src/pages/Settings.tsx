@@ -5,6 +5,7 @@ import { TimerSettings } from '../components/timer/TimerSettings'
 import '../components/timer/timer.css'
 import { PetSettings } from '../components/pet/PetSettings'
 import { DetectionSettings } from '../components/detection/DetectionSettings'
+import { EscalationSettings } from '../components/escalation/EscalationSettings'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -22,6 +23,7 @@ export function SettingsPage() {
       <TimerSettings settings={settings} />
       <PetSettings settings={settings} />
       <DetectionSettings settings={settings} />
+      <EscalationSettings settings={settings} />
     </section>
   )
 }
