@@ -1,0 +1,38 @@
+import { z } from 'zod'
+
+export const SettingsSchema = z.object({
+  timer: z
+    .object({
+      studyMinutes: z.number().int().min(1).max(180).default(25),
+      breakMinutes: z.number().int().min(1).max(60).default(5),
+      longBreakMinutes: z.number().int().min(1).max(120).default(15),
+      sessionsBeforeLongBreak: z.number().int().min(1).max(12).default(4)
+    })
+    .prefault({}),
+  pet: z
+    .object({
+      /** 0–1. */
+      barkVolume: z.number().min(0).max(1).default(0.6),
+      /** Animations only, no sound. */
+      visualOnly: z.boolean().default(false),
+      corner: z.enum(['topLeft', 'topRight', 'bottomLeft', 'bottomRight']).default('bottomRight')
+    })
+    .prefault({}),
+  detection: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** Substrings (case-insensitive) of titles/apps that always count as focus. */
+      allowlist: z.array(z.string()).default(['Visual Studio Code', 'Notion', 'Anki', '.pdf']),
+      /** Substrings (case-insensitive) of titles/apps that always count as distraction. */
+      blocklist: z
+        .array(z.string())
+        .default(['YouTube', 'Netflix', 'Instagram', 'Reddit', 'TikTok', 'Twitter', 'X.com', 'Facebook']),
+      /** Ask the backend AI to classify titles matching neither list. */
+      useAi: z.boolean().default(true)
+    })
+    .prefault({})
+})
+
+export type Settings = z.infer<typeof SettingsSchema>
+
+export const DEFAULT_SETTINGS: Settings = SettingsSchema.parse({})

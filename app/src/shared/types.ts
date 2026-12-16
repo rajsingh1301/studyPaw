@@ -1,0 +1,150 @@
+/**
+ * Shared types for StudyPaw. This is the ONLY place these types are defined:
+ * main, preload, renderer and overlay all import from here.
+ */
+
+// ---------- Timer ----------
+
+export type TimerPhase = 'idle' | 'study' | 'break' | 'longBreak' | 'paused'
+
+export interface TimerState {
+  phase: TimerPhase
+  /** Milliseconds left in the current phase. */
+  remainingMs: number
+  /** 1-based count of study sessions in the current cycle. */
+  sessionNumber: number
+}
+
+// ---------- Pet ----------
+
+export type PetMood =
+  | 'idle'
+  | 'happy'
+  | 'watching'
+  | 'suspicious'
+  | 'frowning'
+  | 'growling'
+  | 'barking'
+  | 'sleeping'
+
+export type Accessory = 'hat' | 'scarf' | 'glasses' | 'bowtie'
+
+// ---------- Detection ----------
+
+export interface WindowInfo {
+  /** Owning application name, e.g. "Google Chrome". */
+  app: string
+  /** Active window title. */
+  title: string
+  /** Epoch ms when the window was observed. */
+  timestamp: number
+}
+
+export type Classification = 'focus' | 'distraction' | 'unknown'
+
+export interface ClassifiedWindow {
+  window: WindowInfo
+  classification: Classification
+  /** Where the verdict came from. */
+  source: 'allowlist' | 'blocklist' | 'override' | 'ai' | 'default'
+}
+
+export interface DistractionEvent {
+  id: string
+  sessionId: string
+  window: WindowInfo
+  startedAt: number
+  /** Undefined while the distraction is still ongoing. */
+  endedAt?: number
+  /** Highest pet mood reached during this distraction. */
+  peakMood: PetMood
+  /** True if the user pressed "This is for study". */
+  overridden: boolean
+}
+
+// ---------- Tasks ----------
+
+export type TaskStatus = 'todo' | 'inProgress' | 'done'
+export type TaskSourceKind = 'local' | 'notion'
+
+export interface Task {
+  id: string
+  title: string
+  notes: string
+  status: TaskStatus
+  /** ISO date string (YYYY-MM-DD), optional. */
+  dueDate?: string
+  source: TaskSourceKind
+}
+
+export type NewTask = Pick<Task, 'title'> & Partial<Pick<Task, 'notes' | 'dueDate'>>
+export type TaskUpdate = Partial<Pick<Task, 'title' | 'notes' | 'status' | 'dueDate'>>
+
+export interface TaskChunk {
+  id: string
+  taskId: string
+  title: string
+  /** Estimated length in minutes (roughly one pomodoro). */
+  estimateMinutes: number
+  order: number
+  done: boolean
+}
+
+// ---------- Quiz ----------
+
+export interface QuizQuestion {
+  id: string
+  sessionId: string
+  topic: string
+  question: string
+  /** Multiple-choice options; empty for free-text questions. */
+  options: string[]
+  /** Index into options for multiple choice. */
+  correctIndex?: number
+  explanation: string
+}
+
+export interface QuizResult {
+  questionId: string
+  sessionId: string
+  topic: string
+  /** Chosen option index, or free-text answer. */
+  answer: number | string
+  correct: boolean
+  answeredAt: number
+}
+
+// ---------- Reports ----------
+
+export interface SessionSummary {
+  id: string
+  startedAt: number
+  endedAt: number
+  /** Total planned study time in ms. */
+  studyMs: number
+  /** Time spent distracted in ms. */
+  distractedMs: number
+  /** 0–100. */
+  focusScore: number
+  distractions: DistractionEvent[]
+  overrides: number
+  tasksCompleted: string[]
+  quizResults: QuizResult[]
+  xpEarned: number
+}
+
+// ---------- Rewards ----------
+
+export interface RewardsState {
+  xp: number
+  level: number
+  streakDays: number
+  /** YYYY-MM-DD of the last day with a completed study session. */
+  lastStudyDate?: string
+  unlocked: Accessory[]
+  equipped: Accessory[]
+}
+
+// ---------- Settings ----------
+// Settings is derived from its zod schema in ./settings.ts
+export type { Settings } from './settings'
