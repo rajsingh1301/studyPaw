@@ -67,11 +67,29 @@ export function setModelCaller(fn: ModelCaller): void {
   caller = fn
 }
 
+// JSON Schema keywords Gemini's response schema supports (per the SDK docs).
+// Anything else (e.g. minLength) is dropped here; zod still enforces it after.
+const SUPPORTED = new Set([
+  '$id', '$defs', '$ref', '$anchor', 'type', 'format', 'title', 'description', 'enum', 'items',
+  'prefixItems', 'minItems', 'maxItems', 'minimum', 'maximum', 'anyOf', 'oneOf', 'properties',
+  'additionalProperties', 'required', 'propertyOrdering'
+])
+
+function stripUnsupported(node: unknown, isPropertyMap = false): unknown {
+  if (Array.isArray(node)) return node.map((n) => stripUnsupported(n))
+  if (!node || typeof node !== 'object') return node
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(node)) {
+    // Keys of "properties"/"$defs" are names, not keywords: keep them all.
+    if (!isPropertyMap && !SUPPORTED.has(key)) continue
+    out[key] = stripUnsupported(value, !isPropertyMap && (key === 'properties' || key === '$defs'))
+  }
+  return out
+}
+
 /** zod -> JSON Schema in the subset Gemini accepts. */
-function toGeminiSchema(schema: z.ZodType): object {
-  const json = z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'output' }) as Record<string, unknown>
-  delete json.$schema
-  return json
+export function toGeminiSchema(schema: z.ZodType): object {
+  return stripUnsupported(z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'output' })) as object
 }
 
 /**
