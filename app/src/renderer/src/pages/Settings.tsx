@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { IPC } from '@shared/ipc'
 import type { Settings } from '@shared/types'
+import { TimerSettings } from '../components/timer/TimerSettings'
+import '../components/timer/timer.css'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -15,7 +17,8 @@ export function SettingsPage() {
   return (
     <section>
       <h2>Settings</h2>
-      <p className="muted">Editable settings coming soon. Current values:</p>
+      <TimerSettings settings={settings} />
+      <p className="muted">Other settings (read-only for now):</p>
       <pre className="code">{JSON.stringify(settings, null, 2)}</pre>
     </section>
   )
