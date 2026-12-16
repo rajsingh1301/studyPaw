@@ -21,7 +21,7 @@ function ListEditor({
   label: string
   hint: string
   items: string[]
-  kind: 'allow' | 'block'
+  kind: 'allow' | 'block' | 'ask'
   onChange: (items: string[]) => void
 }) {
   const [draft, setDraft] = useState('')
@@ -127,6 +127,13 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
         onChange={(blocklist) => save({ blocklist })}
       />
       <ListEditor
+        label="Ask AI"
+        hint="could be study or not — the AI decides from the title (distraction if AI is off)"
+        kind="ask"
+        items={d.ambiguous}
+        onChange={(ambiguous) => save({ ambiguous })}
+      />
+      <ListEditor
         label="Allowlist"
         hint="counts as study"
         kind="allow"
@@ -135,12 +142,17 @@ export function DetectionSettings({ settings }: { settings: Settings }) {
       />
       <p className="muted det-help">
         Matches whole words in the window title or app name, ignoring case. In apps other than web browsers, the
-        allowlist wins; in browsers, the blocklist wins.
+        allowlist wins; otherwise "Ask AI" comes before the blocklist. Titles on no list are also sent to the AI. Only
+        the window title and your current task's title are ever sent.
       </p>
       <button
         className="det-btn"
         onClick={() =>
-          save({ blocklist: DEFAULT_SETTINGS.detection.blocklist, allowlist: DEFAULT_SETTINGS.detection.allowlist })
+          save({
+            blocklist: DEFAULT_SETTINGS.detection.blocklist,
+            allowlist: DEFAULT_SETTINGS.detection.allowlist,
+            ambiguous: DEFAULT_SETTINGS.detection.ambiguous
+          })
         }
       >
         Reset lists to defaults
