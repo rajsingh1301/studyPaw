@@ -40,7 +40,7 @@ const geminiCaller: ModelCaller = async ({ system, prompt, jsonSchema, model }) 
   client ??= new GoogleGenAI({ apiKey })
 
   const call = (m: string) =>
-    client!.interactions.create({
+    withTimeout(client!.interactions.create({
       model: m,
       system_instruction: system,
       input: prompt,
@@ -48,7 +48,7 @@ const geminiCaller: ModelCaller = async ({ system, prompt, jsonSchema, model }) 
       // Short structured answers don't need long reasoning; keeps latency down.
       generation_config: { thinking_level: 'low' },
       response_format: { type: 'text', mime_type: 'application/json', schema: jsonSchema }
-    })
+    }))
 
   const fallback = process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL
   try {
@@ -66,6 +66,18 @@ const geminiCaller: ModelCaller = async ({ system, prompt, jsonSchema, model }) 
     }
     throw new AiRateLimitError(retryAfterFrom(err))
   }
+}
+
+/** Longest we wait for one model call before giving up (or trying the fallback model). */
+const CALL_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 35_000
+
+/** Gemini sometimes never answers when overloaded: treat that like "busy" (503). */
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('Gemini did not answer in time'), { status: 503 })), CALL_TIMEOUT_MS)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
 const statusOf = (err: unknown) => (err as { status?: number }).status
