@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "paths": { "@shared/*": ["./src/shared/*"] }
   },
-  "include": ["src/renderer/**/*", "src/overlay/**/*", "src/shared/**/*", "src/preload/*.d.ts"]
+  "include": ["src/renderer/**/*", "src/overlay/**/*", "src/quiz/**/*", "src/shared/**/*", "src/preload/*.d.ts"]
 }

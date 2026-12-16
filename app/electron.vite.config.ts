@@ -16,7 +16,7 @@ export default defineConfig({
     resolve: { alias: shared }
   },
   renderer: {
-    // Two windows: the main app (src/renderer) and the pet overlay (src/overlay)
+    // Three windows: the main app (src/renderer), the pet overlay (src/overlay) and the break quiz popup (src/quiz)
     root: 'src',
     resolve: { alias: shared },
     plugins: [react()],
@@ -24,7 +24,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           renderer: resolve('src/renderer/index.html'),
-          overlay: resolve('src/overlay/index.html')
+          overlay: resolve('src/overlay/index.html'),
+          quiz: resolve('src/quiz/index.html')
         }
       }
     }
