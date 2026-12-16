@@ -1,0 +1,55 @@
+import type { QuizResult, WeakTopic } from '@shared/types'
+import { dataPath, readJson, writeJson } from '../storage/jsonFile'
+
+// Quiz results and weak topics, stored locally:
+//   <userData>/data/quiz-results.json, <userData>/data/weak-topics.json
+
+let results: QuizResult[] | undefined
+let weak: WeakTopic[] | undefined
+
+function loadResults(): QuizResult[] {
+  if (!results) {
+    const raw = readJson(dataPath('quiz-results.json'))
+    results = Array.isArray(raw) ? (raw as QuizResult[]) : []
+  }
+  return results
+}
+
+function loadWeak(): WeakTopic[] {
+  if (!weak) {
+    const raw = readJson(dataPath('weak-topics.json'))
+    weak = Array.isArray(raw) ? (raw as WeakTopic[]) : []
+  }
+  return weak
+}
+
+export function saveResult(result: QuizResult): void {
+  loadResults().push(result)
+  writeJson(dataPath('quiz-results.json'), loadResults())
+}
+
+export function listResults(filter?: { sessionId?: string; since?: number }): QuizResult[] {
+  return loadResults().filter(
+    (r) => (!filter?.sessionId || r.sessionId === filter.sessionId) && (!filter?.since || r.answeredAt >= filter.since)
+  )
+}
+
+/** Count a miss for a topic (case-insensitive match on the name). */
+export function addWeakTopic(topic: string, at = Date.now()): void {
+  const name = topic.trim()
+  if (!name) return
+  const list = loadWeak()
+  const existing = list.find((w) => w.topic.toLowerCase() === name.toLowerCase())
+  if (existing) {
+    existing.misses += 1
+    existing.lastMissedAt = at
+  } else {
+    list.push({ topic: name, misses: 1, lastMissedAt: at })
+  }
+  writeJson(dataPath('weak-topics.json'), list)
+}
+
+/** Most-missed first, then most recent. */
+export function listWeakTopics(): WeakTopic[] {
+  return [...loadWeak()].sort((a, b) => b.misses - a.misses || b.lastMissedAt - a.lastMissedAt)
+}
