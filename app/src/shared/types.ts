@@ -84,11 +84,52 @@ export interface TaskChunk {
   id: string
   taskId: string
   title: string
-  /** Estimated length in minutes (roughly one pomodoro). */
+  /** Concrete, checkable outcome for this chunk. */
+  goal: string
+  /** How many study sessions the AI thinks this chunk needs. */
+  estimatedSessions: number
+  /** estimatedSessions x the study length when planned. */
   estimateMinutes: number
   order: number
   done: boolean
 }
+
+/** An AI plan for a task, cached per task until its title/notes change. */
+export interface TaskPlan {
+  taskId: string
+  chunks: TaskChunk[]
+  createdAt: number
+  studyMinutes: number
+  /** Title + notes the plan was made from, to detect a stale plan. */
+  basedOn: string
+}
+
+/** The task (and optional plan chunk as session goal) the user is working on. */
+export interface CurrentTask {
+  taskId: string | null
+  chunkId: string | null
+}
+
+// ---------- AI (backend) calls ----------
+
+export type AiErrorKind =
+  | 'notConfigured'
+  | 'offline'
+  | 'timeout'
+  | 'rateLimited'
+  | 'unauthorized'
+  | 'server'
+  | 'badResponse'
+
+export interface AiError {
+  kind: AiErrorKind
+  /** Friendly message to show the user. */
+  message: string
+  retryAfterSeconds?: number
+}
+
+/** Result of an AI call over IPC: errors are values, not exceptions. */
+export type AiResult<T> = { ok: true; data: T } | { ok: false; error: AiError }
 
 // ---------- Quiz ----------
 

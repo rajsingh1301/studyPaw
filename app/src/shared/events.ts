@@ -1,5 +1,6 @@
 import type {
   ClassifiedWindow,
+  CurrentTask,
   DistractionEvent,
   PetMood,
   RewardsState,
@@ -21,6 +22,7 @@ export interface BusEvents {
   'pet:mood': PetMood
   'pet:override': { window: WindowInfo; sessionId: string }
   'tasks:changed': Task[]
+  'tasks:current': CurrentTask
   'session:completed': SessionSummary
   'rewards:changed': RewardsState
   'settings:changed': Settings

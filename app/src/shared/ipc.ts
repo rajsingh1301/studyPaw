@@ -52,11 +52,19 @@ export const IPC = {
     delete: 'tasks:delete',
     markDone: 'tasks:markDone',
     /** push: Task[] */
-    changed: 'tasks:changed'
+    changed: 'tasks:changed',
+    /** invoke: () => CurrentTask */
+    getCurrent: 'tasks:getCurrent',
+    /** invoke: (CurrentTask) => CurrentTask */
+    setCurrent: 'tasks:setCurrent',
+    /** push: CurrentTask */
+    currentChanged: 'tasks:currentChanged'
   },
   ai: {
-    /** invoke: (taskId) => TaskChunk[] */
+    /** invoke: (taskId, { force?: boolean }) => AiResult<TaskPlan> — cached unless force or stale */
     planTask: 'ai:planTask',
+    /** invoke: (taskId) => TaskPlan | null — cached plan only, never calls the AI */
+    getPlan: 'ai:getPlan',
     /** invoke: (WindowInfo) => Classification */
     classify: 'ai:classify'
   },
