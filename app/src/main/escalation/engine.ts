@@ -120,6 +120,13 @@ export class EscalationEngine {
     return endedId
   }
 
+  /** A happy wag for `ms` (e.g. at the start of a session on a good streak), unless distracted. */
+  cheer(ms: number): void {
+    if (!this.active || this.open || this.level > 0 || ms <= 0) return
+    this.happyUntil = Math.max(this.happyUntil, this.now() + ms)
+    this.setMood('happy')
+  }
+
   /** Call about twice a second. */
   tick(): void {
     if (!this.active) return
