@@ -53,3 +53,4 @@ A desktop study companion app (Windows first, macOS nice-to-have). A cute pet wa
 - Commit and push after every small, self-contained change (one logical step per commit), not in large batches.
 - Write clear, specific commit messages describing that one change.
 - Never commit secrets (`.env`, API keys).
+- Do not add `Co-Authored-By` trailers or any AI attribution to commit messages or PR descriptions.
