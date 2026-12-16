@@ -26,7 +26,7 @@ const rank = (m: PetMood) => Math.max(0, LADDER.indexOf(m))
  * Back to focus:   one step down every calmStepSec, then a happy wag
  *                  (if it got past "watching"), then idle.
  * Long focus:      a happy wag every focusWagMinutes.
- * Outside study:   sleeping on breaks, idle otherwise; any open distraction ends.
+ * Outside study:   sleeping on breaks and while paused, idle otherwise; any open distraction ends.
  *
  * "unknown" windows count as focus (benefit of the doubt).
  */
@@ -76,7 +76,8 @@ export class EscalationEngine {
     this.active = false
     this.level = 0
     this.happyUntil = 0
-    this.setMood(phase === 'break' || phase === 'longBreak' ? 'sleeping' : 'idle')
+    // Breaks and pauses: the pup sleeps, which also shows it isn't watching right now.
+    this.setMood(phase === 'break' || phase === 'longBreak' || phase === 'paused' ? 'sleeping' : 'idle')
   }
 
   onClassified(cw: ClassifiedWindow): void {
