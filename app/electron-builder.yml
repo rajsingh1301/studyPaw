@@ -1,0 +1,38 @@
+# Packaging config. Windows installer: npm run build:win
+appId: com.studypaw.app
+productName: StudyPaw
+copyright: Copyright © 2026 StudyPaw
+
+directories:
+  output: release/${version}
+  buildResources: resources
+
+# Only the built app; production node_modules are added automatically.
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+
+# Native code must live outside the asar archive.
+asarUnpack:
+  - '**/node_modules/get-windows/**'
+
+# Don't try to recompile native modules for the target: get-windows ships
+# prebuilt N-API binaries (see scripts/fetch-win-binary.mjs).
+npmRebuild: false
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: resources/icon.ico
+  artifactName: ${productName}-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: StudyPaw
+  uninstallDisplayName: StudyPaw
