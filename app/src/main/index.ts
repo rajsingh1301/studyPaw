@@ -32,8 +32,9 @@ function createMainWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null
     // The overlay is also a window, so 'window-all-closed' never fires while it
-    // exists: quit when the main window closes (macOS keeps running, as usual).
-    if (process.platform !== 'darwin') app.quit()
+    // exists. Closing the main window quits StudyPaw on every platform, so the
+    // pet never lingers on screen with no obvious way to get rid of it.
+    app.quit()
   })
   loadEntry(mainWindow, 'renderer')
 }
