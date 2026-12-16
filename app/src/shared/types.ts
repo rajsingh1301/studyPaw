@@ -224,11 +224,21 @@ export interface SessionSummary {
 export interface RewardsState {
   xp: number
   level: number
+  /** Days in a row with at least one full study session (0 once a day is missed). */
   streakDays: number
-  /** YYYY-MM-DD of the last day with a completed study session. */
+  /** YYYY-MM-DD of the last day with a full study session. */
   lastStudyDate?: string
+  /** True once today has a full study session (today counts toward the streak). */
+  studiedToday: boolean
+  /** Total XP at which the current level started, and at which the next one starts. */
+  levelStartXp: number
+  nextLevelXp: number
   unlocked: Accessory[]
   equipped: Accessory[]
+  /** The next accessory to unlock, if any are left. */
+  nextUnlock?: { accessory: Accessory; level: number; xpToGo: number }
+  /** Most recent XP award, for a "+N XP" note. */
+  lastGain?: { xp: number; reason: string; at: number }
 }
 
 // ---------- Settings ----------
