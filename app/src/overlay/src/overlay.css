@@ -30,8 +30,8 @@ body,
 /* "WOOF!" speech bubble */
 .bubble {
   position: absolute;
-  top: 2%;
-  right: 2%;
+  top: 6%;
+  right: 3%;
   padding: 0.25em 0.55em;
   font-size: clamp(11px, 10cqmin, 26px);
   font-weight: 900;
