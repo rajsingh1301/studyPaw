@@ -34,7 +34,12 @@ export const SettingsSchema = z.object({
       /** Whole words/phrases (case-insensitive) in titles/apps that count as distraction. */
       blocklist: z
         .array(z.string())
-        .default(['YouTube', 'Instagram', 'Netflix', 'Discord', 'Reddit', 'Twitter', 'X.com', '/ X', 'Facebook']),
+        .default(['Instagram', 'Netflix', 'Discord', 'Twitter', 'X.com', '/ X', 'Facebook']),
+      /**
+       * Sites that can be study or not (a YouTube lecture vs. cat videos): the AI
+       * decides from the title. Without AI they count as distraction.
+       */
+      ambiguous: z.array(z.string()).default(['YouTube', 'Reddit']),
       /** Ask the backend AI to classify titles matching neither list. */
       useAi: z.boolean().default(true)
     })

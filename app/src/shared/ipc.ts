@@ -23,8 +23,10 @@ export const IPC = {
     setMood: 'pet:setMood',
     /** push: Accessory[] (equipped) */
     accessories: 'pet:accessories',
-    /** invoke: user pressed "This is for study" */
-    allowCurrent: 'pet:allowCurrent'
+    /** invoke: () => AllowResult — user pressed "This is for study" */
+    allowCurrent: 'pet:allowCurrent',
+    /** push: OverrideEvent */
+    override: 'pet:override'
   },
   detection: {
     /** push: WindowInfo */

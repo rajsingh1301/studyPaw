@@ -46,8 +46,23 @@ export interface ClassifiedWindow {
   window: WindowInfo
   classification: Classification
   /** Where the verdict came from. */
-  source: 'allowlist' | 'blocklist' | 'override' | 'ai' | 'default'
+  source: 'allowlist' | 'blocklist' | 'ambiguous' | 'override' | 'ai' | 'default'
 }
+
+/** The user pressed "This is for study" for a window. */
+export interface OverrideEvent {
+  id: string
+  sessionId: string
+  window: WindowInfo
+  at: number
+  /** The distraction this ended, if one was in progress. */
+  distractionId?: string
+}
+
+/** Result of pressing "This is for study". */
+export type AllowResult =
+  | { ok: true; title: string }
+  | { ok: false; reason: 'notStudying' | 'noWindow'; message: string }
 
 export interface DistractionEvent {
   id: string
