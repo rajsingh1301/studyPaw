@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { IPC } from '@shared/ipc'
+import type { Settings } from '@shared/settings'
 import { Home } from './pages/Home'
 import { Tasks } from './pages/Tasks'
 import { SettingsPage } from './pages/Settings'
 import { Report } from './pages/Report'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { Onboarding } from './components/onboarding/Onboarding'
 
 const icon = (d: string): ReactNode => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -27,6 +30,12 @@ type PageKey = keyof typeof PAGES
 export function App() {
   const [page, setPage] = useState<PageKey>('home')
   const Page = PAGES[page].component
+  const [settings, setSettings] = useState<Settings | null>(null)
+
+  useEffect(() => {
+    void window.studypaw.invoke<Settings>(IPC.settings.get).then(setSettings)
+    return window.studypaw.on<Settings>(IPC.settings.changed, setSettings)
+  }, [])
 
   return (
     <div className="app">
@@ -51,6 +60,7 @@ export function App() {
           <Page />
         </ErrorBoundary>
       </main>
+      {settings && !settings.ui.onboarded && <Onboarding settings={settings} />}
     </div>
   )
 }
