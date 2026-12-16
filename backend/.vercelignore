@@ -1,0 +1,7 @@
+# Never upload local secrets or build leftovers; secrets go in Vercel env vars.
+.env
+.env.*
+!.env.example
+.local-build/
+node_modules/
+scripts/
