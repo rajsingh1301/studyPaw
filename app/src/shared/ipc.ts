@@ -32,7 +32,13 @@ export const IPC = {
     /** push: WindowInfo */
     window: 'detection:window',
     /** push: ClassifiedWindow */
-    classified: 'detection:classified'
+    classified: 'detection:classified',
+    /** invoke: () => boolean | null — can window titles be read? (null = not checked / not needed) */
+    titlesAvailable: 'detection:titlesAvailable',
+    /** push: boolean — titles became readable / unreadable */
+    titlesChanged: 'detection:titlesChanged',
+    /** invoke: () — open the OS settings page that grants title access (macOS Screen Recording) */
+    openPermissionSettings: 'detection:openPermissionSettings'
   },
   distraction: {
     /** push: DistractionEvent */

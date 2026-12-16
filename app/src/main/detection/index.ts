@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, ipcMain, shell } from 'electron'
 import { activeWindow } from 'get-windows'
 import { IPC } from '@shared/ipc'
 import type { Classification, ClassifiedWindow, WindowInfo } from '@shared/types'
@@ -118,6 +118,14 @@ function send(channel: string, payload: unknown): void {
 // it, keep working on app names alone and re-check for the permission now and then.
 const TITLE_RECHECK_MS = 30_000
 let titlesUnavailableSince: number | null = null
+/** Whether window titles can be read (macOS permission); null until known or on other platforms. */
+let titlesOk: boolean | null = null
+
+function setTitlesOk(ok: boolean): void {
+  if (process.platform !== 'darwin' || titlesOk === ok) return
+  titlesOk = ok
+  send(IPC.detection.titlesChanged, ok)
+}
 
 async function readActiveWindow(): ReturnType<typeof activeWindow> {
   const tryTitles = titlesUnavailableSince === null || Date.now() - titlesUnavailableSince > TITLE_RECHECK_MS
@@ -126,6 +134,7 @@ async function readActiveWindow(): ReturnType<typeof activeWindow> {
       const result = await activeWindow({ accessibilityPermission: false, screenRecordingPermission: true })
       if (titlesUnavailableSince !== null) console.info('[detection] window titles available again')
       titlesUnavailableSince = null
+      setTitlesOk(true)
       return result
     } catch (err) {
       if (process.platform !== 'darwin') throw err
@@ -133,6 +142,7 @@ async function readActiveWindow(): ReturnType<typeof activeWindow> {
         console.warn('[detection] no Screen Recording permission: using app names only (titles will be empty)')
       }
       titlesUnavailableSince = Date.now()
+      setTitlesOk(false)
     }
   }
   return activeWindow({ accessibilityPermission: false, screenRecordingPermission: false })
@@ -190,7 +200,25 @@ function sync(): void {
   else stop()
 }
 
+/** macOS: check once at startup whether titles are readable (also adds StudyPaw to the permission list). */
+async function checkTitlePermission(): Promise<void> {
+  if (process.platform !== 'darwin') return
+  try {
+    await activeWindow({ accessibilityPermission: false, screenRecordingPermission: true })
+    setTitlesOk(true)
+  } catch {
+    titlesUnavailableSince = Date.now()
+    setTitlesOk(false)
+  }
+}
+
 export function initDetection(): void {
+  ipcMain.handle(IPC.detection.titlesAvailable, () => titlesOk)
+  ipcMain.handle(IPC.detection.openPermissionSettings, () =>
+    shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture')
+  )
+  void checkTitlePermission()
+
   bus.on('timer:phaseChanged', ({ from, to }) => {
     // Session overrides last until a new study session begins.
     if (to === 'study' && from !== 'paused') resetSession()
