@@ -69,6 +69,23 @@ export function getSessionId(): string {
   return sessionId
 }
 
+/** Start a new cycle (or resume if paused), with the saved lengths. Used by the tray. */
+export function startTimer(): void {
+  if (engine?.getState().phase === 'idle') {
+    testMode = false
+    engine.setDurations(durationsFrom(getSettings()))
+  }
+  engine?.start()
+}
+
+export function pauseTimer(): void {
+  engine?.pause()
+}
+
+export function resumeTimer(): void {
+  engine?.resume()
+}
+
 export function initTimer(): void {
   engine = new TimerEngine(durationsFrom(getSettings()), { onState, onPhaseChange })
 
