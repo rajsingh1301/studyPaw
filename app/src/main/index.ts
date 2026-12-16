@@ -108,6 +108,10 @@ function registerCoreIpc(): void {
   ipcMain.handle(IPC.pet.accessories, (_e, items: Accessory[]) => broadcast(IPC.pet.accessories, items))
 }
 
+// Log unexpected errors instead of crashing: the timer and pet keep running.
+process.on('uncaughtException', (err) => console.error('[main] uncaught error:', err))
+process.on('unhandledRejection', (reason) => console.error('[main] unhandled rejection:', reason))
+
 void app.whenReady().then(() => {
   registerCoreIpc()
   initTimer()

@@ -123,3 +123,20 @@ fieldset.section > legend { font-weight: 700; font-size: 16px; padding: 0 6px; }
 .notice.warn { background: var(--warn-soft); color: var(--warn); }
 .notice.bad { background: var(--bad-soft); color: var(--bad); }
 .notice.good { background: var(--good-soft); color: var(--good); }
+
+/* ---------- Errors ---------- */
+.crash { max-width: 460px; margin: 60px auto; }
+.toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 360px;
+  padding: 10px 12px 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 6px 20px rgba(40, 25, 10, 0.25);
+}
+.toast-x { border: 0; background: none; color: #fff; opacity: 0.7; font-size: 18px; line-height: 1; cursor: pointer; }

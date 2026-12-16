@@ -3,6 +3,7 @@ import { Home } from './pages/Home'
 import { Tasks } from './pages/Tasks'
 import { SettingsPage } from './pages/Settings'
 import { Report } from './pages/Report'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 const icon = (d: string): ReactNode => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -45,7 +46,10 @@ export function App() {
         <div className="sidebar-foot">v0.1.0</div>
       </nav>
       <main className="content">
-        <Page />
+        {/* Keyed by page so a crash on one page doesn't stick when you switch. */}
+        <ErrorBoundary key={page}>
+          <Page />
+        </ErrorBoundary>
       </main>
     </div>
   )
