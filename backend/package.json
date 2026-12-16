@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "vercel dev",
     "typecheck": "tsc --noEmit",
-    "test:endpoints": "node scripts/test-endpoints.mjs"
+    "test:endpoints": "node scripts/test-endpoints.mjs",
+    "local": "node scripts/local-server.mjs",
+    "local:mock": "node scripts/local-server.mjs --mock"
   },
   "dependencies": {
     "@google/genai": "^3.10.0",
