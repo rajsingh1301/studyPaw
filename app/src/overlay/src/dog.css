@@ -1,0 +1,178 @@
+/* StudyPaw pup — colours, parts and one animation set per PetMood. */
+
+.dog {
+  --outline: #5a3e2b;
+  --fur: #f7e6cc;
+  --belly: #fff6e8;
+  --ear: #c98b57;
+  --patch: #e2b27c;
+  --nose: #3b2a20;
+  --mouth: #7a2e3a;
+  --tongue: #e8697d;
+  --collar: #2ba39a;
+  --tag: #f2c14e;
+  --cheek: #f4a3a3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dog * {
+  transform-box: fill-box;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Parts ---------- */
+
+.dog .fur { fill: var(--fur); stroke: var(--outline); stroke-width: 3; }
+.dog .belly { fill: var(--belly); }
+.dog .toe { fill: none; stroke: var(--outline); stroke-width: 2; opacity: 0.5; }
+.dog .patch { fill: var(--patch); opacity: 0.9; }
+.dog .muzzle { fill: var(--belly); }
+.dog .ear path { fill: var(--ear); stroke: var(--outline); stroke-width: 3; }
+.dog .cheek { fill: var(--cheek); opacity: 0.45; transition: opacity 0.4s; }
+.dog .nose { fill: var(--nose); }
+.dog .shine { fill: #fff; }
+.dog .eye ellipse { fill: var(--nose); }
+.dog .eyes-happy,
+.dog .eyes-closed { fill: none; stroke: var(--nose); stroke-width: 3.5; }
+.dog .brow { fill: none; stroke: var(--outline); stroke-width: 3.5; }
+.dog .mouth { fill: none; stroke: var(--outline); stroke-width: 3; }
+.dog .mouth-fill { fill: var(--mouth); stroke: var(--outline); stroke-width: 2.5; }
+.dog .tongue { fill: var(--tongue); stroke: none; }
+.dog .tooth { fill: #fff; stroke: none; }
+.dog .collar { fill: none; stroke: var(--collar); stroke-width: 7; }
+.dog .tag { fill: var(--tag); stroke: var(--outline); stroke-width: 2; }
+.dog .tag-paw { fill: var(--outline); opacity: 0.6; }
+.dog .dog-tail { fill: none; stroke: var(--ear); stroke-width: 11; }
+.dog .dog-shadow { fill: rgba(60, 40, 20, 0.18); }
+
+/* Accessories */
+.dog .acc { opacity: 0; transform: scale(0.6); transition: opacity 0.35s, transform 0.35s cubic-bezier(0.3, 1.6, 0.6, 1); transform-origin: center; }
+.dog[data-acc-hat='on'] .acc-hat,
+.dog[data-acc-scarf='on'] .acc-scarf,
+.dog[data-acc-glasses='on'] .acc-glasses,
+.dog[data-acc-bowtie='on'] .acc-bowtie { opacity: 1; transform: scale(1); }
+.dog .acc-hat-cone { fill: #8e6cd8; stroke: var(--outline); stroke-width: 2.5; }
+.dog .acc-hat-stripe { fill: none; stroke: #f2c14e; stroke-width: 4; }
+.dog .acc-hat-pom { fill: #f2c14e; stroke: var(--outline); stroke-width: 2; }
+.dog .acc-scarf path { fill: #e0533d; stroke: var(--outline); stroke-width: 2.5; }
+.dog .acc-scarf .acc-scarf-stripe { fill: none; stroke: #fff3e0; stroke-width: 3; }
+.dog .acc-glasses { fill: rgba(255, 255, 255, 0.25); stroke: #2b2b2b; stroke-width: 3; }
+.dog .acc-glasses path { fill: none; }
+.dog .acc-bowtie path,
+.dog .acc-bowtie circle { fill: #3d6fd1; stroke: var(--outline); stroke-width: 2.5; }
+
+/* ---------- Transform origins + smooth transitions between moods ---------- */
+
+.dog .dog-all { transform-origin: 50% 100%; }
+.dog .dog-body { transform-origin: 50% 100%; }
+.dog .dog-head { transform-origin: 50% 90%; transition: transform 0.45s ease; }
+.dog .ear-left { transform-origin: 70% 5%; transition: transform 0.4s ease; }
+.dog .ear-right { transform-origin: 30% 5%; transition: transform 0.4s ease; }
+.dog .ear path { transform-origin: 50% 0%; }
+.dog .dog-tail { transform-origin: 0% 100%; transition: transform 0.4s ease; }
+.dog .eye { transform-origin: center; transition: transform 0.3s ease; }
+.dog .eyes-open { transition: opacity 0.25s, transform 0.3s; }
+.dog .brow { opacity: 0; transform-origin: center; transition: opacity 0.3s, transform 0.3s ease; }
+.dog .eyes,
+.dog .mouth { transition: opacity 0.25s ease; }
+
+/* Default visibility: open eyes, gentle smile */
+.dog .eyes-happy,
+.dog .eyes-closed,
+.dog .mouth { opacity: 0; }
+.dog .mouth-smile { opacity: 1; }
+
+/* ---------- Keyframes ---------- */
+
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.035); } }
+@keyframes breathe-slow { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 1.05); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes tail-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(8deg); } }
+@keyframes tail-wag { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(22deg); } }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes look-around { 0%, 15% { transform: translateX(0); } 30%, 45% { transform: translateX(-5px); } 60%, 75% { transform: translateX(5px); } 90%, 100% { transform: translateX(0); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-2.5px) rotate(-1deg); } 40% { transform: translateX(2.5px) rotate(1deg); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
+@keyframes bark-bounce { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: translateY(-8px) scale(1.04); } 35% { transform: translateY(0) scale(1); } }
+@keyframes ear-flap { 0%, 100% { transform: rotate(0deg); } 15% { transform: rotate(-14deg); } 35% { transform: rotate(0deg); } }
+
+/* ---------- Moods ---------- */
+
+/* idle: breathe + blink + lazy tail */
+.dog[data-mood='idle'] .dog-body { animation: breathe 3.2s ease-in-out infinite; }
+.dog[data-mood='idle'] .eye { animation: blink 4.5s infinite; }
+.dog[data-mood='idle'] .dog-tail { animation: tail-sway 3s ease-in-out infinite; }
+
+/* happy: ^ ^ eyes, open grin, fast tail wag, little hops */
+.dog[data-mood='happy'] .eyes-open { opacity: 0; }
+.dog[data-mood='happy'] .eyes-happy { opacity: 1; }
+.dog[data-mood='happy'] .mouth-smile { opacity: 0; }
+.dog[data-mood='happy'] .mouth-grin { opacity: 1; }
+.dog[data-mood='happy'] .cheek { opacity: 0.8; }
+.dog[data-mood='happy'] .dog-tail { animation: tail-wag 0.35s ease-in-out infinite; }
+.dog[data-mood='happy'] .dog-all { animation: hop 0.7s ease-in-out infinite; }
+
+/* watching: eyes look side to side, ears perk */
+.dog[data-mood='watching'] .eyes-open { animation: look-around 3.5s ease-in-out infinite; }
+.dog[data-mood='watching'] .eye { animation: blink 5s infinite; }
+.dog[data-mood='watching'] .ear-left { transform: rotate(-8deg); }
+.dog[data-mood='watching'] .ear-right { transform: rotate(8deg); }
+.dog[data-mood='watching'] .dog-body { animation: breathe 3s ease-in-out infinite; }
+
+/* suspicious: one raised eyebrow, squint, flat mouth, head tilt */
+.dog[data-mood='suspicious'] .brow { opacity: 1; }
+.dog[data-mood='suspicious'] .brow-right { transform: translateY(-7px) rotate(-12deg); }
+.dog[data-mood='suspicious'] .brow-left { transform: translateY(5px) rotate(4deg); }
+.dog[data-mood='suspicious'] .eye-left { transform: scaleY(0.5); }
+.dog[data-mood='suspicious'] .mouth-smile { opacity: 0; }
+.dog[data-mood='suspicious'] .mouth-flat { opacity: 1; }
+.dog[data-mood='suspicious'] .dog-head { transform: rotate(-7deg); }
+.dog[data-mood='suspicious'] .dog-tail { transform: rotate(25deg); }
+
+/* frowning: brows pulled in, frown, droopy tail */
+.dog[data-mood='frowning'] .brow { opacity: 1; }
+.dog[data-mood='frowning'] .brow-left { transform: translateY(3px) rotate(16deg); }
+.dog[data-mood='frowning'] .brow-right { transform: translateY(3px) rotate(-16deg); }
+.dog[data-mood='frowning'] .eye { transform: scaleY(0.8); }
+.dog[data-mood='frowning'] .mouth-smile { opacity: 0; }
+.dog[data-mood='frowning'] .mouth-frown { opacity: 1; }
+.dog[data-mood='frowning'] .dog-tail { transform: rotate(40deg); }
+.dog[data-mood='frowning'] .cheek { opacity: 0; }
+
+/* growling: teeth, angry brows, ears pinned back, shaking */
+.dog[data-mood='growling'] .brow { opacity: 1; }
+.dog[data-mood='growling'] .brow-left { transform: translateY(5px) rotate(24deg); }
+.dog[data-mood='growling'] .brow-right { transform: translateY(5px) rotate(-24deg); }
+.dog[data-mood='growling'] .eye { transform: scaleY(0.65); }
+.dog[data-mood='growling'] .mouth-smile { opacity: 0; }
+.dog[data-mood='growling'] .mouth-growl { opacity: 1; }
+.dog[data-mood='growling'] .ear-left { transform: rotate(16deg) scaleY(0.72); }
+.dog[data-mood='growling'] .ear-right { transform: rotate(-16deg) scaleY(0.72); }
+.dog[data-mood='growling'] .dog-all { animation: shake 0.25s linear infinite; }
+.dog[data-mood='growling'] .dog-tail { transform: rotate(-10deg); }
+.dog[data-mood='growling'] .cheek { opacity: 0; }
+
+/* barking: wide open mouth, head bounce per bark, ears flap */
+.dog[data-mood='barking'] .brow { opacity: 1; }
+.dog[data-mood='barking'] .brow-left { transform: translateY(4px) rotate(20deg); }
+.dog[data-mood='barking'] .brow-right { transform: translateY(4px) rotate(-20deg); }
+.dog[data-mood='barking'] .mouth-smile { opacity: 0; }
+.dog[data-mood='barking'] .mouth-bark { opacity: 1; }
+.dog[data-mood='barking'] .dog-head { animation: bark-bounce 0.9s ease-out infinite; }
+.dog[data-mood='barking'] .ear path { animation: ear-flap 0.9s ease-out infinite; }
+.dog[data-mood='barking'] .dog-tail { transform: rotate(-20deg); }
+.dog[data-mood='barking'] .cheek { opacity: 0; }
+
+/* sleeping: closed eyes, lowered head, slow breathing */
+.dog[data-mood='sleeping'] .eyes-open { opacity: 0; }
+.dog[data-mood='sleeping'] .eyes-closed { opacity: 1; }
+.dog[data-mood='sleeping'] .mouth-smile { opacity: 0; }
+.dog[data-mood='sleeping'] .mouth-flat { opacity: 0.7; }
+.dog[data-mood='sleeping'] .dog-head { transform: translateY(8px) rotate(-5deg); }
+.dog[data-mood='sleeping'] .ear-left { transform: rotate(6deg); }
+.dog[data-mood='sleeping'] .ear-right { transform: rotate(-6deg); }
+.dog[data-mood='sleeping'] .dog-body { animation: breathe-slow 4.5s ease-in-out infinite; }
+.dog[data-mood='sleeping'] .dog-tail { transform: rotate(50deg); }
+

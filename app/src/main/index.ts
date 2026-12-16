@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { IPC } from '@shared/ipc'
 import type { SettingsPatch } from '@shared/settings'
+import type { Accessory, PetMood } from '@shared/types'
 import { bus } from './eventBus'
 import { getSettings, setSettings } from './settings/store'
 import { getTimerState, initTimer } from './timer'
@@ -43,20 +44,24 @@ function createMainWindow(): void {
   loadEntry(mainWindow, 'renderer')
 }
 
-const OVERLAY_SIZE = 200
+/** Place the overlay in its corner at its size, and show/hide it, from settings. */
+function layoutOverlay(): void {
+  if (!overlayWindow) return
+  const { corner, size, visible } = getSettings().pet
+  const { workArea } = screen.getPrimaryDisplay()
+  const margin = 16
+  const x = corner.endsWith('Left') ? workArea.x + margin : workArea.x + workArea.width - size - margin
+  const y = corner.startsWith('top') ? workArea.y + margin : workArea.y + workArea.height - size - margin
+  overlayWindow.setBounds({ x, y, width: size, height: size })
+  if (visible && !overlayWindow.isVisible()) overlayWindow.showInactive()
+  if (!visible && overlayWindow.isVisible()) overlayWindow.hide()
+}
 
 function createOverlayWindow(): void {
-  const { workArea } = screen.getPrimaryDisplay()
-  const corner = getSettings().pet.corner
-  const margin = 16
-  const x = corner.endsWith('Left') ? workArea.x + margin : workArea.x + workArea.width - OVERLAY_SIZE - margin
-  const y = corner.startsWith('top') ? workArea.y + margin : workArea.y + workArea.height - OVERLAY_SIZE - margin
-
   overlayWindow = new BrowserWindow({
-    width: OVERLAY_SIZE,
-    height: OVERLAY_SIZE,
-    x,
-    y,
+    width: 160,
+    height: 160,
+    show: false,
     transparent: true,
     frame: false,
     resizable: false,
@@ -65,13 +70,21 @@ function createOverlayWindow(): void {
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
-    webPreferences: { preload, sandbox: false, contextIsolation: true }
+    webPreferences: {
+      preload,
+      sandbox: false,
+      contextIsolation: true,
+      // The pet must be able to bark without a click first.
+      autoplayPolicy: 'no-user-gesture-required'
+    }
   })
+  // Highest level so it stays above full-screen apps too.
   overlayWindow.setAlwaysOnTop(true, 'screen-saver')
   overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   // Click-through; forward lets the overlay still see mouse moves (for the "This is for study" button later).
   overlayWindow.setIgnoreMouseEvents(true, { forward: true })
   overlayWindow.on('closed', () => (overlayWindow = null))
+  overlayWindow.once('ready-to-show', layoutOverlay)
   loadEntry(overlayWindow, 'overlay')
 }
 
@@ -86,8 +99,14 @@ function registerCoreIpc(): void {
   ipcMain.handle(IPC.timer.get, () => getTimerState())
 
   bus.on('settings:changed', (s) => broadcast(IPC.settings.changed, s))
+  bus.on('settings:changed', () => layoutOverlay())
   bus.on('timer:state', (s) => broadcast(IPC.timer.state, s))
   bus.on('pet:mood', (m) => broadcast(IPC.pet.setMood, m))
+
+  // Preview from the Settings debug controls: the renderer invokes the same
+  // channels the overlay listens on, and main re-broadcasts them.
+  ipcMain.handle(IPC.pet.setMood, (_e, mood: PetMood) => bus.emit('pet:mood', mood))
+  ipcMain.handle(IPC.pet.accessories, (_e, items: Accessory[]) => broadcast(IPC.pet.accessories, items))
 }
 
 void app.whenReady().then(() => {

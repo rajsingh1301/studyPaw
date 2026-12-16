@@ -1,0 +1,16 @@
+.pet-settings {
+  max-width: 480px;
+  border: 1px solid #e6d6c0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin: 0 0 24px;
+  background: #fff;
+}
+.pet-settings legend { font-weight: 600; padding: 0 6px; }
+.pet-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }
+.pet-row select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid #d9c6ad; }
+.pet-range { display: inline-flex; align-items: center; gap: 8px; }
+.pet-range output { min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+.pet-debug { margin-top: 8px; border-top: 1px dashed #e6d6c0; padding-top: 8px; }
+.pet-debug summary { cursor: pointer; color: #6b5c4d; }
+.pet-acc { display: inline-flex; gap: 12px; flex-wrap: wrap; }

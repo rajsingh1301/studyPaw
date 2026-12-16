@@ -1,12 +1,52 @@
 import { useEffect, useState } from 'react'
 import { IPC } from '@shared/ipc'
-import type { PetMood } from '@shared/types'
+import type { Settings } from '@shared/settings'
+import type { Accessory, PetMood } from '@shared/types'
+import { Dog } from './Dog'
+import { playBark } from './bark'
+import './dog.css'
+import './overlay.css'
 
-// Placeholder: the pet overlay (feature 2). Owned folder: app/src/overlay
+const BARK_INTERVAL_MS = 2000
+
 export function Overlay() {
   const [mood, setMood] = useState<PetMood>('idle')
+  const [accessories, setAccessories] = useState<Accessory[]>([])
+  const [pet, setPet] = useState<Settings['pet'] | null>(null)
 
-  useEffect(() => window.studypaw.on<PetMood>(IPC.pet.setMood, setMood), [])
+  useEffect(() => {
+    void window.studypaw.invoke<Settings>(IPC.settings.get).then((s) => setPet(s.pet))
+    const offs = [
+      window.studypaw.on<PetMood>(IPC.pet.setMood, setMood),
+      window.studypaw.on<Accessory[]>(IPC.pet.accessories, setAccessories),
+      window.studypaw.on<Settings>(IPC.settings.changed, (s) => setPet(s.pet))
+    ]
+    return () => offs.forEach((off) => off())
+  }, [])
 
-  return <div data-mood={mood} />
+  const barking = mood === 'barking'
+  const visualOnly = pet?.visualOnly ?? false
+  const volume = pet?.barkVolume ?? 0
+
+  // Bark on entering "barking", then every couple of seconds while it lasts.
+  useEffect(() => {
+    if (!barking || visualOnly || volume <= 0) return
+    playBark(volume)
+    const id = setInterval(() => playBark(volume), BARK_INTERVAL_MS)
+    return () => clearInterval(id)
+  }, [barking, visualOnly, volume])
+
+  return (
+    <div className={`overlay${barking && visualOnly ? ' overlay-shake' : ''}`}>
+      <Dog mood={mood} accessories={accessories} />
+      <div className={`bubble${barking ? ' show' : ''}`} aria-hidden={!barking}>
+        WOOF!
+      </div>
+      <div className={`zzz${mood === 'sleeping' ? ' show' : ''}`} aria-hidden>
+        <span>z</span>
+        <span>z</span>
+        <span>Z</span>
+      </div>
+    </div>
+  )
 }

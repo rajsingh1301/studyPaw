@@ -3,6 +3,7 @@ import { IPC } from '@shared/ipc'
 import type { Settings } from '@shared/types'
 import { TimerSettings } from '../components/timer/TimerSettings'
 import '../components/timer/timer.css'
+import { PetSettings } from '../components/pet/PetSettings'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -18,6 +19,7 @@ export function SettingsPage() {
     <section>
       <h2>Settings</h2>
       <TimerSettings settings={settings} />
+      <PetSettings settings={settings} />
       <p className="muted">Other settings (read-only for now):</p>
       <pre className="code">{JSON.stringify(settings, null, 2)}</pre>
     </section>
