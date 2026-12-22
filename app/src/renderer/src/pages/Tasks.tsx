@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IPC } from '@shared/ipc'
 import type { NewTask } from '@shared/types'
+import { NotionCard } from '../components/notion/NotionCard'
 import { CurrentTaskBar } from '../components/tasks/CurrentTaskBar'
 import { TaskForm } from '../components/tasks/TaskForm'
 import { TaskItem } from '../components/tasks/TaskItem'
@@ -22,6 +23,7 @@ export function Tasks() {
   return (
     <section>
       <h2>Tasks</h2>
+      <NotionCard />
       <CurrentTaskBar />
 
       <TaskForm

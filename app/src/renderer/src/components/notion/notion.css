@@ -1,0 +1,30 @@
+.notion-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 720px;
+  padding: 14px 18px;
+  margin: 0 0 16px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.notion-card.connected { align-items: flex-start; }
+.notion-logo {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 2px solid #2b2118;
+  display: grid;
+  place-items: center;
+  font: 700 20px Georgia, 'Times New Roman', serif;
+  color: #2b2118;
+  background: #fff;
+}
+.notion-main { flex: 1; min-width: 0; }
+.notion-title { font-weight: 700; }
+.notion-sub { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+.notion-error { font-size: 14px; color: var(--bad); margin-top: 4px; }
+.notion-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 260px; }
+.source-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #f3e7d6; color: var(--ink-2); margin-left: 6px; font-weight: 500; }

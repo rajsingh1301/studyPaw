@@ -20,6 +20,7 @@ export function TaskItem({ task, current }: { task: Task; current: CurrentTask }
   const [error, setError] = useState<string | null>(null)
 
   const done = task.status === 'done'
+  const fromNotion = task.source === 'notion'
   const isCurrent = current.taskId === task.id
   const due = dueLabel(task.dueDate)
 
@@ -64,6 +65,7 @@ export function TaskItem({ task, current }: { task: Task; current: CurrentTask }
         <div className="task-body">
           <div className="task-title">
             {task.title}
+            {fromNotion && <span className="source-badge">Notion{task.listName ? ` · ${task.listName}` : ''}</span>}
             {isCurrent && <span className="chunk-badge">Current</span>}
           </div>
           {task.notes && <div className="task-notes">{task.notes}</div>}
@@ -85,10 +87,18 @@ export function TaskItem({ task, current }: { task: Task; current: CurrentTask }
               {planOpen ? 'Hide plan' : 'Plan'}
             </button>
           )}
-          <button className="btn" onClick={() => setEditing(true)}>
-            Edit
-          </button>
-          {confirmDelete ? (
+          {fromNotion ? (
+            task.url && (
+              <button className="btn" onClick={() => void window.studypaw.invoke(IPC.notion.open, task.url)}>
+                Open in Notion
+              </button>
+            )
+          ) : (
+            <button className="btn" onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          )}
+          {fromNotion ? null : confirmDelete ? (
             <>
               <button
                 className="btn danger"
