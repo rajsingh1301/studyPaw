@@ -4,10 +4,10 @@
 .rp-select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #d9c6ad; background: #fff; margin-bottom: 16px; max-width: 100%; }
 .rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .rp-tile { background: #fff; border: 1px solid #ecdcc6; border-radius: 14px; padding: 14px 16px; }
-.rp-tile-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #8a7a6a; }
+.rp-tile-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #6f604f; }
 .rp-tile-value { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .rp-hero { font-size: 40px; line-height: 1; }
-.rp-tile-sub { font-size: 13px; color: #8a7a6a; margin-top: 4px; }
+.rp-tile-sub { font-size: 13px; color: #6f604f; margin-top: 4px; }
 .rp-panel { background: #fff; border: 1px solid #ecdcc6; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; }
 .rp-panel h3 { margin: 0 0 10px; font-size: 15px; }
 .rp-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }

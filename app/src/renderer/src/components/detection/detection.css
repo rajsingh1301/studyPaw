@@ -28,7 +28,7 @@
 .det-debug { margin-top: 16px; border-top: 1px dashed #e6d6c0; padding-top: 10px; }
 .det-debug summary { cursor: pointer; color: #6b5c4d; }
 .det-live { display: grid; grid-template-columns: 70px 1fr; gap: 6px 12px; margin: 10px 0 0; }
-.det-live dt { color: #8a7a6a; }
+.det-live dt { color: #6f604f; }
 .det-live dd { margin: 0; overflow-wrap: anywhere; }
 .det-badge { padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 .det-badge-focus { background: #dcf1e5; color: #1f6b42; }

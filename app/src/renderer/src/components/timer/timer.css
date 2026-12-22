@@ -8,11 +8,11 @@
   text-align: center;
   border-top: 6px solid #c9b49a;
 }
-.timer-panel.phase-study { border-top-color: #e07a5f; }
+.timer-panel.phase-study { border-top-color: #b04e34; }
 .timer-panel.phase-break { border-top-color: #81b29a; }
 .timer-panel.phase-longBreak { border-top-color: #3d8bb5; }
 .timer-panel.phase-paused { border-top-color: #f2cc8f; }
-.timer-phase { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a6a; }
+.timer-phase { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: #6f604f; }
 .timer-countdown {
   font-size: 88px;
   font-weight: 700;
@@ -20,7 +20,7 @@
   line-height: 1.1;
   margin: 8px 0;
 }
-.timer-session { color: #8a7a6a; margin-bottom: 24px; }
+.timer-session { color: #6f604f; margin-bottom: 24px; }
 .timer-controls { display: flex; gap: 10px; justify-content: center; }
 .timer-testmode { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; font-size: 14px; color: #6b5c4d; }
 

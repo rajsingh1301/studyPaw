@@ -10,8 +10,8 @@
   background: #fff3e6;
   border: 1px solid #f0d9bd;
 }
-.current-bar.empty { align-items: center; color: #8a7a6a; }
-.current-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a6a; }
+.current-bar.empty { align-items: center; color: #6f604f; }
+.current-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #6f604f; }
 .current-title { font-weight: 700; font-size: 17px; margin: 2px 0; }
 .current-goal { font-size: 14px; }
 
@@ -23,7 +23,7 @@ textarea.task-input { resize: vertical; }
 
 .task-list { list-style: none; padding: 0; margin: 0; max-width: 720px; display: flex; flex-direction: column; gap: 10px; }
 .task { background: #fff; border: 1px solid #ecdcc6; border-radius: 12px; padding: 12px 14px; }
-.task.current { border-color: #e07a5f; box-shadow: 0 0 0 2px rgba(224, 122, 95, 0.15); }
+.task.current { border-color: #b04e34; box-shadow: 0 0 0 2px rgba(176, 78, 52, 0.15); }
 .task.done .task-title { text-decoration: line-through; color: #a89888; }
 .task-row { display: flex; gap: 12px; align-items: flex-start; }
 .task-check { width: 18px; height: 18px; margin-top: 3px; accent-color: #81b29a; }
@@ -34,7 +34,7 @@ textarea.task-input { resize: vertical; }
 .task-actions .btn { padding: 5px 10px; font-size: 13px; }
 .due { display: inline-block; margin-top: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #eee8df; color: #6b5c4d; }
 .due.overdue { background: #fbe1dc; color: #8c2f1f; }
-.done-heading { margin: 24px 0 10px; font-size: 15px; color: #8a7a6a; }
+.done-heading { margin: 24px 0 10px; font-size: 15px; color: #6f604f; }
 
 .plan-panel { margin: 12px 0 0 30px; padding-top: 10px; border-top: 1px dashed #ecdcc6; }
 .plan-error { color: #c0392b; font-size: 14px; }
@@ -47,4 +47,4 @@ textarea.task-input { resize: vertical; }
 .chunk-title { font-weight: 600; }
 .chunk-goal { font-size: 14px; }
 .chunk-meta { font-size: 12px; }
-.chunk-badge { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #e07a5f; color: #fff; }
+.chunk-badge { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #b04e34; color: #fff; }

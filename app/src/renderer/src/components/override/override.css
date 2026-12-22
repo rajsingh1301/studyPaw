@@ -10,7 +10,7 @@
 .override.alert { background: #fbe1dc; }
 .override-what { margin-bottom: 8px; overflow-wrap: anywhere; }
 .override-btn { font-weight: 600; }
-.override.alert .override-btn { background: #e07a5f; border-color: #e07a5f; color: #fff; }
+.override.alert .override-btn { background: #b04e34; border-color: #b04e34; color: #fff; }
 .override-done { margin-top: 8px; color: #1f6b42; font-size: 14px; overflow-wrap: anywhere; }
 .override-fail { margin-top: 8px; color: #8a6d1f; font-size: 14px; }
 .override-hint { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
