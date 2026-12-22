@@ -51,6 +51,16 @@ if (mock) {
           answer: 'Chlorophyll absorbs red and blue light and reflects green.', explanation: 'Reflected green light is what we see.' }
       ] })
     }
+    if (system.includes('study planner')) {
+      const { tasks } = JSON.parse(prompt)
+      return JSON.stringify({
+        message: 'Big day! Dynamic programming first while your brain is fresh, then a bit of reading. You got this. 🐾',
+        items: tasks.slice(0, 3).map((t, i) => ({
+          taskId: t.id, sessions: i === 0 ? 2 : 1, why: i === 0 ? 'Due soonest.' : 'Keeps it moving.',
+          stayOn: ['VS Code', 'LeetCode', 'Notion'], avoid: ['Instagram', 'YouTube Shorts']
+        }))
+      })
+    }
     if (system.includes('grade')) {
       return JSON.stringify(JSON.parse(prompt).userAnswer.toLowerCase().includes('chlorophyll')
         ? { correct: true, explanation: 'Yes — chlorophyll reflects green light.' }
@@ -66,6 +76,7 @@ const routes = {
   '/api/ai/classify': 'api/ai/classify.js',
   '/api/ai/quiz': 'api/ai/quiz.js',
   '/api/ai/grade': 'api/ai/grade.js',
+  '/api/ai/agenda': 'api/ai/agenda.js',
   '/api/notion/login': 'api/notion/login.js',
   '/api/notion/callback': 'api/notion/callback.js',
   '/api/notion/token': 'api/notion/token.js'

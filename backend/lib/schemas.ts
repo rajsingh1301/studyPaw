@@ -75,3 +75,41 @@ export const GradeOutput = z.object({
 // ---------- /api/notion/token ----------
 export const NotionTokenRequest = z.object({ code: z.string().trim().min(1).max(512) })
 export const NotionRefreshRequest = z.object({ refreshToken: z.string().trim().min(1).max(2048) })
+
+// ---------- /api/ai/agenda ----------
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const AgendaRequest = z.object({
+  today: isoDate,
+  studyMinutes: z.number().int().min(5).max(180).default(25),
+  /** How many study sessions the student has today. */
+  sessions: z.number().int().min(1).max(16).default(4),
+  tasks: z
+    .array(
+      z.object({
+        id: text(100).min(1),
+        title: text(200).min(1),
+        notes: text(1500).default(''),
+        dueDate: isoDate.optional(),
+        status: z.enum(['todo', 'inProgress']).default('todo'),
+        list: text(120).optional()
+      })
+    )
+    .min(1)
+    .max(40)
+})
+const place = text(60).min(1)
+export const AgendaOutput = z.object({
+  message: text(300).min(1).describe("The pup's short, friendly summary of today's plan, addressed to the student"),
+  items: z
+    .array(
+      z.object({
+        taskId: text(100).min(1).describe('The id of one of the given tasks, exactly as given'),
+        sessions: z.number().int().min(1).max(8).describe('Study sessions to spend on it today'),
+        why: text(200).min(1).describe('One short sentence: why this task, now'),
+        stayOn: z.array(place).max(6).describe('Apps or websites to work in for this task, as their names appear in window titles'),
+        avoid: z.array(place).max(6).describe('Apps or websites most likely to pull the student away from this task')
+      })
+    )
+    .min(1)
+    .max(8)
+})

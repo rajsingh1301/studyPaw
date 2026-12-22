@@ -63,6 +63,13 @@ ok('grade accepts a correct answer', r.status === 200 && r.json.correct === true
 r = await call('/api/ai/grade', { question, expectedAnswer, userAnswer: 'because leaves are full of water' })
 ok('grade rejects a wrong answer', r.status === 200 && r.json.correct === false && r.json.explanation, show(r.json))
 
+// --- agenda ---
+r = await call('/api/ai/agenda', { today: '2026-12-23', sessions: 4, tasks: [
+  { id: 'notion:p-dp', title: 'Revise dynamic programming', notes: 'coin change, LIS', dueDate: '2026-12-26', status: 'inProgress' },
+  { id: 'local-1', title: 'Read CLRS chapter 15' }
+] })
+ok('agenda orders tasks with stay-on / avoid lists', r.status === 200 && r.json.items?.length >= 1 && Array.isArray(r.json.items[0].stayOn) && typeof r.json.message === 'string', show(r.json))
+
 // --- notion ---
 r = await call('/api/notion/callback', undefined, { method: 'GET', key: null })
 ok('notion callback without a valid state is refused (400)', r.status === 400, show(r.json))
