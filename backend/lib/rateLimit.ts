@@ -5,8 +5,11 @@
  *   - whole backend per day (DAILY_LIMIT_TOTAL, default 5000): the free-tier budget
  * Days are UTC.
  *
- * Counts live in memory here. Vercel's Fluid Compute reuses function instances,
- * so this catches bursts from one client, but each instance has its own counts.
+ * Counts are shared by every function instance through Upstash Redis when it's
+ * connected (Vercel Marketplace → Upstash sets KV_REST_API_URL/KV_REST_API_TOKEN;
+ * UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN work too). Without it, or if
+ * Redis can't be reached, each instance counts in memory: that still stops
+ * bursts from one client, just not a hard global limit.
  */
 
 export type LimitScope = 'minute' | 'ipDay' | 'totalDay'
@@ -77,8 +80,54 @@ function countInMemory(ip: string, now: number): { minute: number; ipDay: number
   }
 }
 
+// ---------- Shared counters (Upstash Redis REST API) ----------
+
+const REDIS_TIMEOUT_MS = 1500
+let warnedRedis = false
+
+function redisConfig(): { url: string; token: string } | null {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
+  return url && token ? { url: url.replace(/\/$/, ''), token } : null
+}
+
+/** INCR + EXPIRE for all three counters in one round trip. */
+async function countInRedis(cfg: { url: string; token: string }, ip: string, now: number) {
+  const keys = keysFor(ip, now)
+  const minuteTtl = 70
+  const dayTtl = 25 * 3600
+  const commands = [
+    ['INCR', keys.minute], ['EXPIRE', keys.minute, minuteTtl, 'NX'],
+    ['INCR', keys.ipDay], ['EXPIRE', keys.ipDay, dayTtl, 'NX'],
+    ['INCR', keys.totalDay], ['EXPIRE', keys.totalDay, dayTtl, 'NX']
+  ]
+  const res = await fetch(`${cfg.url}/pipeline`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(commands),
+    signal: AbortSignal.timeout(REDIS_TIMEOUT_MS)
+  })
+  if (!res.ok) throw new Error(`Redis HTTP ${res.status}`)
+  const out = (await res.json()) as { result?: unknown; error?: string }[]
+  const n = (i: number) => {
+    const v = Number(out[i]?.result)
+    if (!Number.isFinite(v)) throw new Error(out[i]?.error ?? 'bad Redis reply')
+    return v
+  }
+  return { minute: n(0), ipDay: n(2), totalDay: n(4) }
+}
+
 /** Count one request and say whether it's over a limit. */
 export async function checkRateLimit(ip: string, now = Date.now()): Promise<LimitResult> {
+  const cfg = redisConfig()
+  if (cfg) {
+    try {
+      return verdict(await countInRedis(cfg, ip, now), now)
+    } catch (err) {
+      if (!warnedRedis) console.warn('[rate-limit] Redis unavailable, counting in memory:', (err as Error).message)
+      warnedRedis = true
+    }
+  }
   return verdict(countInMemory(ip, now), now)
 }
 

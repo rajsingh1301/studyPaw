@@ -4,7 +4,7 @@ Serverless backend for the StudyPaw desktop app, deployed on Vercel. It holds ev
 
 - **AI:** free tiers, no credit card, through the AI SDK with structured output checked against zod schemas. Models are tried in order and a busy, rate-limited or out-of-quota one is skipped: Groq `openai/gpt-oss-120b` → Groq `openai/gpt-oss-20b` → Gemini `gemini-3.5-flash-lite` → Gemini `gemini-3.1-flash-lite`. Each model has its own free limit, so together they cover a lot of daily use. All AI code is in `lib/ai.ts`.
 - **Validation:** every request body and every model answer is checked with zod. An invalid model answer is retried once.
-- **Protection:** `X-App-Key` must match `APP_KEY`; basic per-IP rate limit (30 requests/minute by default); AI provider overload becomes a friendly `ai_busy` error.
+- **Protection:** `X-App-Key` must match `APP_KEY`; rate limits per IP per minute (30), per IP per day (300) and for the whole backend per day (5000), shared across instances through Upstash Redis when connected; AI provider overload becomes a friendly `ai_busy` error.
 - **Privacy:** only window titles and task/study text are sent here, never URLs, history or screenshots. Nothing is stored.
 
 ## Endpoints
@@ -26,7 +26,8 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 | 400 | `invalid_request` / `bad_json` | Body missing fields or not JSON |
 | 401 | `unauthorized` | `X-App-Key` missing or wrong |
 | 413 | `too_large` | Body over 32 KB |
-| 429 | `rate_limited` | This IP sent too many requests; see `retryAfterSeconds` / `Retry-After` |
+| 429 | `rate_limited` | This IP sent too many requests this minute; see `retryAfterSeconds` / `Retry-After` |
+| 429 | `daily_limit` | This IP, or the whole backend, used up today's requests (UTC day); see `retryAfterSeconds` |
 | 429 | `ai_busy` | The AI providers are overloaded or rate-limited for a moment; see `retryAfterSeconds` / `Retry-After` |
 | 429 | `ai_quota` | Every model's free quota is used up (retry is hours away) |
 | 500 | `server_misconfigured` | `APP_KEY` not set, or no valid AI key |
@@ -42,6 +43,9 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 | `AI_MODELS` | no | Custom order, e.g. `groq:openai/gpt-oss-120b,google:gemini-3.5-flash-lite`. |
 | `AI_TIMEOUT_MS` | no | Longest wait for one model before trying the next (default 20000). |
 | `RATE_LIMIT_PER_MINUTE` | no | Requests per IP per minute. Default `30`. |
+| `DAILY_LIMIT_PER_IP` | no | Requests per IP per UTC day. Default `300`. |
+| `DAILY_LIMIT_TOTAL` | no | Requests for the whole backend per UTC day, to stay inside the free AI tiers. Default `5000`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | no | Upstash Redis (set for you when you add Upstash from the Vercel Marketplace; `UPSTASH_REDIS_REST_URL`/`_TOKEN` also work). Makes the limits global across function instances; without it each instance counts in memory. |
 
 Free tiers have daily limits and the providers may use free-tier data to improve their services.
 
@@ -135,5 +139,5 @@ Edit the variable in Vercel (Project Settings → Environment Variables), then *
 
 ## Notes
 
-- The rate limiter lives in each function instance's memory. That stops bursts from one client but isn't a hard global limit; for that, move the counter to Redis from the Vercel Marketplace.
+- Without Upstash Redis connected, the rate limits live in each function instance's memory: that stops bursts from one client but isn't a hard global limit. Add Upstash from the Vercel Marketplace to make them global. The app key still ships inside the app, so the daily caps are what really protect the free AI quota.
 - `APP_KEY` ships inside the desktop app, so it identifies the app rather than truly hiding anything. The AI keys never leave the server.
