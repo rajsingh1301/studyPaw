@@ -3,13 +3,15 @@ import { IPC } from '@shared/ipc'
 import type { Settings, SettingsPatch } from '@shared/settings'
 import type { PetMood } from '@shared/types'
 import { Dog } from '../../../../overlay/src/Dog'
+import { NotionCard } from '../notion/NotionCard'
 import '../../../../overlay/src/dog.css'
 import './onboarding.css'
 
 type Corner = Settings['pet']['corner']
 type Timer = Settings['timer']
 
-const STEPS = ['Welcome', 'Timer', 'Pet', 'Privacy'] as const
+const STEPS = ['Welcome', 'Timer', 'Pet', 'Tasks', 'Privacy'] as const
+const PRIVACY_STEP = STEPS.indexOf('Privacy')
 
 const PRESETS: { name: string; timer: Timer }[] = [
   { name: 'Classic 25 / 5', timer: { studyMinutes: 25, breakMinutes: 5, longBreakMinutes: 15, sessionsBeforeLongBreak: 4 } },
@@ -35,7 +37,7 @@ function save(patch: SettingsPatch): Promise<unknown> {
   return window.studypaw.invoke(IPC.settings.set, patch)
 }
 
-/** First-run setup: welcome → timer → pet corner → privacy. */
+/** First-run setup: welcome → timer → pet corner → tasks (Notion, optional) → privacy. */
 export function Onboarding({ settings }: { settings: Settings }) {
   const [step, setStep] = useState(0)
   const [timer, setTimer] = useState<Timer>(settings.timer)
@@ -43,7 +45,7 @@ export function Onboarding({ settings }: { settings: Settings }) {
   const [useAi, setUseAi] = useState(settings.detection.useAi)
 
   const timerValid = TIMER_FIELDS.every(({ key, min, max }) => Number.isInteger(timer[key]) && timer[key] >= min && timer[key] <= max)
-  const mood: PetMood = step === 0 ? 'happy' : step === 3 ? 'idle' : 'watching'
+  const mood: PetMood = step === 0 ? 'happy' : step === PRIVACY_STEP ? 'idle' : 'watching'
 
   async function finish() {
     await save({ timer, pet: { corner }, detection: { useAi }, ui: { onboarded: true } })
@@ -131,6 +133,16 @@ export function Onboarding({ settings }: { settings: Settings }) {
 
         {step === 3 && (
           <>
+            <h2 id="ob-title">Where do you keep your to-dos?</h2>
+            <p className="muted">
+              If they're in Notion, connect it and I'll bring them in, plan your day and tell you where to stay on screen for each task. Otherwise, add tasks in StudyPaw any time.
+            </p>
+            <NotionCard compact />
+          </>
+        )}
+
+        {step === PRIVACY_STEP && (
+          <>
             <h2 id="ob-title">Your privacy</h2>
             <div className="ob-privacy">
               <strong>Only window titles and task text leave your PC, sent to Groq and Google Gemini for AI features. No screenshots.</strong>
@@ -138,6 +150,7 @@ export function Onboarding({ settings }: { settings: Settings }) {
             <ul className="ob-list small">
               <li>Your browsing history and page contents are never read or sent.</li>
               <li>Tasks, reports and progress are stored only on this computer.</li>
+              <li>If you connect Notion, I only see the pages you pick, and only read task titles and notes.</li>
             </ul>
             <label className="row">
               <span>
