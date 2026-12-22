@@ -6,14 +6,14 @@ import type { Accessory, PetMood } from '@shared/types'
  *
  * Every part has a class so dog.css can animate it per mood
  * (the root carries data-mood). Accessory layers are always in the SVG and
- * shown with data-acc-* attributes.
+ * shown with data-acc-* attributes. A `still` pup doesn't animate (thumbnails).
  */
-export function Dog({ mood, accessories }: { mood: PetMood; accessories: Accessory[] }) {
+export function Dog({ mood, accessories, still = false }: { mood: PetMood; accessories: Accessory[]; still?: boolean }) {
   const acc = (a: Accessory) => (accessories.includes(a) ? 'on' : 'off')
 
   return (
     <svg
-      className="dog"
+      className={still ? 'dog dog-still' : 'dog'}
       data-mood={mood}
       data-acc-hat={acc('hat')}
       data-acc-scarf={acc('scarf')}

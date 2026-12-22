@@ -100,6 +100,9 @@
 
 /* ---------- Moods ---------- */
 
+/* Thumbnails (accessory slots) hold still. */
+.dog-still, .dog-still * { animation: none !important; }
+
 /* idle: breathe + blink + lazy tail */
 .dog[data-mood='idle'] .dog-body { animation: breathe 3.2s ease-in-out infinite; }
 .dog[data-mood='idle'] .eye { animation: blink 4.5s infinite; }

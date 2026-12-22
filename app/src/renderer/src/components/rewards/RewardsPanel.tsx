@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IPC } from '@shared/ipc'
 import type { Accessory, RewardsState } from '@shared/types'
 import { Dog } from '../../../../overlay/src/Dog'
+import { useLowFpsAnimations } from '../../../../overlay/src/useLowFpsAnimations'
 import '../../../../overlay/src/dog.css'
 import './rewards.css'
 
@@ -17,6 +18,9 @@ const pct = (part: number, whole: number) => `${Math.min(100, Math.max(0, (100 *
 /** Streaks, XP, level and accessories on Home. */
 export function RewardsPanel() {
   const [r, setR] = useState<RewardsState | null>(null)
+  // The Home pup is decoration: it moves at a low frame rate to save CPU.
+  const petRef = useRef<HTMLDivElement>(null)
+  useLowFpsAnimations(r !== null, { root: petRef })
 
   useEffect(() => {
     void window.studypaw.invoke<RewardsState>(IPC.rewards.get).then(setR)
@@ -39,7 +43,7 @@ export function RewardsPanel() {
   return (
     <section className="rw" aria-label="Rewards">
       <div className="rw-top">
-        <div className="rw-pet">
+        <div className="rw-pet" ref={petRef}>
           <Dog mood={r.streakDays >= 3 ? 'happy' : 'idle'} accessories={r.equipped} />
         </div>
         <div className="rw-main">
@@ -104,7 +108,7 @@ export function RewardsPanel() {
               onClick={() => toggle(slot.id)}
             >
               <span className="rw-slot-preview">
-                <Dog mood="idle" accessories={unlocked ? [slot.id] : []} />
+                <Dog mood="idle" accessories={unlocked ? [slot.id] : []} still />
                 {!unlocked && <span className="rw-lock">🔒</span>}
               </span>
               <span className="rw-slot-name">{slot.name}</span>
