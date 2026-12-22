@@ -106,3 +106,4 @@ html, body, #root { margin: 0; height: 100%; background: transparent; }
 .quiz-chip { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #d9c6ad; background: #fff; color: #2b2118; cursor: pointer; }
 .quiz-chip:hover { border-color: #b04e34; }
 .quiz-chip.on { background: #b04e34; border-color: #b04e34; color: #fff; }
+.quiz-calibration { margin-top: 8px; font-size: 13px; font-style: italic; }

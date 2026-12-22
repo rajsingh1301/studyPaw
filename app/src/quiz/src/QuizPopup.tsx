@@ -99,6 +99,15 @@ function ConfidencePicker({ value, onChange }: { value: Confidence | null; onCha
   )
 }
 
+/** How the answer compares with how sure they were. */
+function CalibrationNote({ correct, confidence }: { correct: boolean; confidence?: Confidence }) {
+  let note: string | null = null
+  if (confidence === 'certain' && !correct) note = 'You were sure about this one. That makes it the most useful mistake to fix: it will come back first.'
+  else if (confidence === 'guess' && correct) note = 'You guessed, and got it. You know more than you think.'
+  else if (confidence === 'certain' && correct) note = 'Sure and right: that one has stuck.'
+  return note ? <div className="quiz-calibration">{note}</div> : null
+}
+
 function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
   const [text, setText] = useState('')
   const [confidence, setConfidence] = useState<Confidence | null>(null)
@@ -240,6 +249,7 @@ function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
             )}
             {q.type === 'shortAnswer' && !last.correct && <div className="quiz-label">A good answer: {q.answer}</div>}
             <div className="quiz-explain">{last.explanation}</div>
+            <CalibrationNote correct={last.correct} confidence={last.confidence} />
             {!last.correct && <div className="quiz-weak">Saved “{q.topic}” to review later.</div>}
           </div>
           <div className="quiz-actions">

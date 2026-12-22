@@ -34,17 +34,17 @@ export function listResults(filter?: { sessionId?: string; since?: number }): Qu
   )
 }
 
-/** Count a miss for a topic (case-insensitive match on the name). */
-export function addWeakTopic(topic: string, at = Date.now()): void {
+/** Count `weight` misses for a topic (case-insensitive match on the name). */
+export function addWeakTopic(topic: string, at = Date.now(), weight = 1): void {
   const name = topic.trim()
   if (!name) return
   const list = loadWeak()
   const existing = list.find((w) => w.topic.toLowerCase() === name.toLowerCase())
   if (existing) {
-    existing.misses += 1
+    existing.misses += weight
     existing.lastMissedAt = at
   } else {
-    list.push({ topic: name, misses: 1, lastMissedAt: at })
+    list.push({ topic: name, misses: weight, lastMissedAt: at })
   }
   writeJson(dataPath('weak-topics.json'), list)
 }

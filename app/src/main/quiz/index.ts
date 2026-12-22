@@ -164,7 +164,9 @@ function record(
     ...(confidence ? { confidence } : {})
   }
   saveResult(result)
-  if (!result.correct && !result.skipped) addWeakTopic(q.topic)
+  // A confident mistake counts double: it's a misconception, and correcting it
+  // sticks especially well (the hypercorrection effect), so it comes back sooner.
+  if (!result.correct && !result.skipped) addWeakTopic(q.topic, result.answeredAt, result.confidence === 'certain' ? 2 : 1)
   else if (result.correct) resolveWeakTopic(q.topic)
   state = { ...state, results: [...state.results, result] }
 }
