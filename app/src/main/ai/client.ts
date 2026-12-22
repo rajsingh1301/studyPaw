@@ -81,7 +81,7 @@ async function post<T>(path: string, body: unknown, schema: z.ZodType<T>, timeou
     const apiError = (json as { error?: { code?: string; message?: string; retryAfterSeconds?: number } })?.error
     const retry = apiError?.retryAfterSeconds ?? (Number(res.headers.get('retry-after')) || undefined)
     if (res.status === 429) {
-      if (apiError?.code === 'ai_quota' || (retry ?? 0) > 3600) {
+      if (apiError?.code === 'ai_quota' || apiError?.code === 'daily_limit' || (retry ?? 0) > 3600) {
         return fail({
           kind: 'rateLimited',
           message: 'The AI limit is used up for now — AI features will work again later.',

@@ -30,9 +30,13 @@ export function postEndpoint<S extends z.ZodType>(
     if (auth === 'missing-config') return error(500, 'server_misconfigured', 'APP_KEY is not set on the server.')
     if (auth === 'denied') return error(401, 'unauthorized', 'Missing or invalid X-App-Key header.')
 
-    const wait = checkRateLimit(clientIp(request))
+    const { wait, scope } = await checkRateLimit(clientIp(request))
     if (wait > 0) {
-      return error(429, 'rate_limited', `Too many requests. Try again in ${wait}s.`, { retryAfterSeconds: wait }, {
+      const message =
+        scope === 'minute'
+          ? `Too many requests. Try again in ${wait}s.`
+          : 'The daily AI limit is used up. AI features will work again tomorrow.'
+      return error(429, scope === 'minute' ? 'rate_limited' : 'daily_limit', message, { retryAfterSeconds: wait }, {
         'retry-after': String(wait)
       })
     }
