@@ -15,6 +15,7 @@ import { initRewards } from './rewards'
 import { getPetMood, initEscalation } from './escalation'
 import { initTray } from './tray'
 import { initQuiz } from './quiz'
+import { initNotion } from './notion'
 
 let mainWindow: BrowserWindow | null = null
 let overlayWindow: BrowserWindow | null = null
@@ -150,18 +151,19 @@ void app.whenReady().then(() => {
   initEscalation()
   initQuiz()
 
+  const showMain = (): void => {
+    if (!mainWindow) createMainWindow()
+    else {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.show()
+      mainWindow.focus()
+    }
+  }
+  initNotion({ showMain })
+
   createMainWindow()
   createOverlayWindow()
-  initTray({
-    showMain: () => {
-      if (!mainWindow) createMainWindow()
-      else {
-        if (mainWindow.isMinimized()) mainWindow.restore()
-        mainWindow.show()
-        mainWindow.focus()
-      }
-    }
-  })
+  initTray({ showMain })
 
   // macOS Dock click: bring back whichever window is gone (the overlay may still exist).
   app.on('activate', () => {

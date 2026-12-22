@@ -68,6 +68,22 @@ export const IPC = {
     /** push: CurrentTask */
     currentChanged: 'tasks:currentChanged'
   },
+  notion: {
+    /** invoke: () => NotionStatus */
+    status: 'notion:status',
+    /** invoke: () => NotionStatus — opens the browser; resolves when connected, cancelled or failed */
+    connect: 'notion:connect',
+    /** invoke: () => NotionStatus — cancel a connect that's waiting for the browser */
+    cancelConnect: 'notion:cancelConnect',
+    /** invoke: () => NotionStatus — forget the token and Notion tasks on this device */
+    disconnect: 'notion:disconnect',
+    /** invoke: () => NotionStatus — fetch tasks from Notion now */
+    sync: 'notion:sync',
+    /** invoke: (url) — open a task's Notion page */
+    open: 'notion:open',
+    /** push: NotionStatus */
+    changed: 'notion:changed'
+  },
   ai: {
     /** invoke: (taskId, { force?: boolean }) => AiResult<TaskPlan> — cached unless force or stale */
     planTask: 'ai:planTask',

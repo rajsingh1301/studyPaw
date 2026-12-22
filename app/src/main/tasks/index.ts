@@ -8,8 +8,8 @@ import { LocalTaskSource } from './localTaskSource'
 import { deletePlan, getPlan } from './plans'
 
 // Task manager (feature 6). ALL task access goes through TaskSource
-// implementations registered here, so a Notion source can be added later
-// with registerTaskSource() without touching the UI or other modules.
+// implementations registered here: local tasks, and Notion (main/notion),
+// which registers itself with registerTaskSource().
 
 const sources = new Map<TaskSourceKind, TaskSource>()
 let current: CurrentTask = { taskId: null, chunkId: null }
@@ -72,6 +72,9 @@ async function broadcastTasks(): Promise<void> {
   bus.emit('tasks:changed', tasks)
   send(IPC.tasks.changed, tasks)
 }
+
+/** Re-read every source and tell everyone (e.g. after a Notion sync). */
+export const refreshTasks = broadcastTasks
 
 const CURRENT_FILE = () => dataPath('current-task.json')
 

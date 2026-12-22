@@ -29,11 +29,19 @@ const QuizResponse = z.object({
     .min(1)
 })
 const GradeResponse = z.object({ correct: z.boolean(), explanation: z.string() })
+const NotionTokenResponse = z.object({
+  accessToken: z.string().min(1),
+  refreshToken: z.string().nullable(),
+  workspaceName: z.string().nullable(),
+  workspaceIcon: z.string().nullable(),
+  botId: z.string()
+})
 
 export type PlanData = z.infer<typeof PlanResponse>
 export type ClassifyData = z.infer<typeof ClassifyResponse>
 export type QuizData = z.infer<typeof QuizResponse>
 export type GradeData = z.infer<typeof GradeResponse>
+export type NotionTokenData = z.infer<typeof NotionTokenResponse>
 
 // ---------- Transport ----------
 
@@ -123,4 +131,17 @@ export function quiz(input: { content: string; reviewTopics?: string[] }): Promi
 
 export function grade(input: { question: string; expectedAnswer: string; userAnswer: string }): Promise<AiResult<GradeData>> {
   return post('/api/ai/grade', input, GradeResponse, TIMEOUT_MS.grade)
+}
+
+/** Exchange a Notion sign-in code (or a refresh token) for the user's Notion tokens. */
+export function notionToken(input: { code: string } | { refreshToken: string }): Promise<AiResult<NotionTokenData>> {
+  return post('/api/notion/token', input, NotionTokenResponse, 20_000)
+}
+
+/** The page that starts "Connect Notion" in the browser. */
+export function notionLoginUrl(port: number, state: string): string {
+  const url = new URL('/api/notion/login', config.BACKEND_URL)
+  url.searchParams.set('port', String(port))
+  url.searchParams.set('state', state)
+  return url.toString()
 }

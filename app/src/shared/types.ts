@@ -90,6 +90,10 @@ export interface Task {
   /** ISO date string (YYYY-MM-DD), optional. */
   dueDate?: string
   source: TaskSourceKind
+  /** Where the task lives outside StudyPaw (e.g. its Notion page). */
+  url?: string
+  /** The list it came from, e.g. a Notion database or page title. */
+  listName?: string
 }
 
 export type NewTask = Pick<Task, 'title'> & Partial<Pick<Task, 'notes' | 'dueDate'>>
@@ -123,6 +127,25 @@ export interface TaskPlan {
 export interface CurrentTask {
   taskId: string | null
   chunkId: string | null
+}
+
+// ---------- Notion ----------
+
+/** What the Settings/Tasks pages show about the Notion connection. */
+export interface NotionStatus {
+  connected: boolean
+  workspaceName?: string
+  /** A sync is running now. */
+  syncing: boolean
+  lastSyncAt?: number
+  /** Open tasks found in Notion at the last sync. */
+  openTasks: number
+  /** Databases and pages tasks were found in, at the last sync. */
+  lists: string[]
+  /** Friendly message from the last connect or sync, if it failed. */
+  error?: string
+  /** The connect flow is waiting for the browser. */
+  connecting: boolean
 }
 
 // ---------- AI (backend) calls ----------

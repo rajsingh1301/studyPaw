@@ -79,7 +79,7 @@ export async function requestTokens(body: Record<string, string>): Promise<Notio
   if (!res.ok || typeof data.access_token !== 'string') {
     console.warn('[notion] token request failed:', res.status, data.error ?? data.code)
     if (data.error === 'invalid_grant' || data.code === 'invalid_grant') {
-      throw new HttpError(401, 'notion_expired', "The Notion sign-in didn't go through or has expired. Please connect Notion again.")
+      throw new HttpError(400, 'notion_expired', "The Notion sign-in didn't go through or has expired. Please connect Notion again.")
     }
     throw new HttpError(502, 'notion_failed', 'Notion refused the connection. Please try connecting again.')
   }
