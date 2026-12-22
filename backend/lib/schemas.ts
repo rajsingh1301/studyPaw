@@ -38,7 +38,9 @@ export const ClassifyOutput = z.object({
 
 // ---------- /api/ai/quiz ----------
 export const QuizRequest = z.object({
-  content: text(8000).min(1)
+  content: text(8000).min(1),
+  /** Topics the student got wrong in earlier quizzes; one question may review one of them. */
+  reviewTopics: z.array(text(80).min(1)).max(3).default([])
 })
 const QuizQuestion = z
   .object({
