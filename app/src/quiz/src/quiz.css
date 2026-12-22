@@ -101,9 +101,9 @@ html, body, #root { margin: 0; height: 100%; background: transparent; }
 @keyframes quiz-dot { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-6px); opacity: 1; } }
 
 /* "How sure are you?" */
-.quiz-confidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.quiz-confidence { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0 10px; }
 .quiz-confidence-label { font-size: 12px; color: #6f604f; margin-right: 2px; }
-.quiz-chip { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #d9c6ad; background: #fff; color: #2b2118; cursor: pointer; }
+.quiz-chip { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #d9c6ad; background: #fff; color: #2b2118; cursor: pointer; }
 .quiz-chip:hover { border-color: #b04e34; }
 .quiz-chip.on { background: #b04e34; border-color: #b04e34; color: #fff; }
 .quiz-calibration { margin-top: 8px; font-size: 13px; font-style: italic; }

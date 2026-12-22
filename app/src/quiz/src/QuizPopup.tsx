@@ -82,7 +82,7 @@ const CONFIDENCE_CHOICES: { id: Confidence; label: string }[] = [
 function ConfidencePicker({ value, onChange }: { value: Confidence | null; onChange: (c: Confidence | null) => void }) {
   return (
     <div className="quiz-confidence" role="radiogroup" aria-label="How sure are you?">
-      <span className="quiz-confidence-label">How sure are you?</span>
+      <span className="quiz-confidence-label">How sure?</span>
       {CONFIDENCE_CHOICES.map((c) => (
         <button
           key={c.id}
