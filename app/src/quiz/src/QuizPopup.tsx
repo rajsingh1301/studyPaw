@@ -79,7 +79,7 @@ function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
 
   const counter = q && state.questions.length > 0 && (
     <div className="quiz-meta">
-      Question {state.index + 1} of {state.questions.length} · {q.topic}
+      Question {state.index + 1} of {state.questions.length} · {q.review ? '🔁 Review: ' : ''}{q.topic}
     </div>
   )
 

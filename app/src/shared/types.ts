@@ -161,6 +161,8 @@ export interface QuizQuestion {
   /** Model answer (the correct option's text for multiple choice). */
   answer: string
   explanation: string
+  /** A spaced-review question on a topic the user got wrong before. */
+  review?: boolean
 }
 
 export interface QuizResult {

@@ -117,7 +117,7 @@ export function classify(input: { windowTitle: string; currentTaskTitle?: string
   return post('/api/ai/classify', input, ClassifyResponse, TIMEOUT_MS.classify)
 }
 
-export function quiz(input: { content: string }): Promise<AiResult<QuizData>> {
+export function quiz(input: { content: string; reviewTopics?: string[] }): Promise<AiResult<QuizData>> {
   return post('/api/ai/quiz', input, QuizResponse, TIMEOUT_MS.quiz)
 }
 

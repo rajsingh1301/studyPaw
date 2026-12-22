@@ -110,7 +110,11 @@ async function generate(): Promise<void> {
   if (!state) return
   const sessionId = state.sessionId
   set({ step: 'loading' })
-  const res = await quiz({ content })
+  // The most-missed topics come back as a review question (spaced retrieval practice).
+  const reviewTopics = listWeakTopics()
+    .slice(0, 3)
+    .map((w) => w.topic)
+  const res = await quiz({ content, reviewTopics })
   if (!state || state.sessionId !== sessionId) return // closed meanwhile
   if (!res.ok) return set({ step: 'error', error: res.error.message })
 
@@ -126,7 +130,8 @@ async function generate(): Promise<void> {
       options: multipleChoice ? q.options : [],
       ...(multipleChoice ? { correctIndex } : {}),
       answer: q.answer,
-      explanation: q.explanation
+      explanation: q.explanation,
+      ...(reviewTopics.some((t) => t.toLowerCase() === q.topic.trim().toLowerCase()) ? { review: true } : {})
     }
   })
   set({ step: 'question', questions, index: 0, results: [] })
