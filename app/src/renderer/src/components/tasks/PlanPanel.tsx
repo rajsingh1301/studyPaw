@@ -20,6 +20,11 @@ export function PlanPanel({ task, current }: { task: Task; current: CurrentTask 
     else setError(result.error.message)
   }
 
+  async function toggleChunk(chunkId: string, done: boolean) {
+    const updated = await window.studypaw.invoke<TaskPlan | null>(IPC.ai.setChunkDone, task.id, chunkId, done)
+    if (updated) setPlan(updated)
+  }
+
   return (
     <div className="plan-panel">
       {!plan && !loading && (
@@ -44,9 +49,17 @@ export function PlanPanel({ task, current }: { task: Task; current: CurrentTask 
             {plan.chunks.map((chunk) => {
               const isGoal = current.taskId === task.id && current.chunkId === chunk.id
               return (
-                <li key={chunk.id} className={isGoal ? 'chunk is-goal' : 'chunk'}>
+                <li key={chunk.id} className={['chunk', isGoal && 'is-goal', chunk.done && 'is-done'].filter(Boolean).join(' ')}>
                   <div className="chunk-main">
-                    <div className="chunk-title">{chunk.title}</div>
+                    <label className="chunk-title">
+                      <input
+                        type="checkbox"
+                        checked={chunk.done}
+                        onChange={(e) => void toggleChunk(chunk.id, e.target.checked)}
+                        aria-label={`Mark “${chunk.title}” done`}
+                      />{' '}
+                      {chunk.title}
+                    </label>
                     <div className="chunk-goal">{chunk.goal}</div>
                     <div className="chunk-meta muted">
                       {chunk.estimatedSessions} session{chunk.estimatedSessions === 1 ? '' : 's'} · ~{chunk.estimateMinutes} min
@@ -54,7 +67,7 @@ export function PlanPanel({ task, current }: { task: Task; current: CurrentTask 
                   </div>
                   {isGoal ? (
                     <span className="chunk-badge">Session goal</span>
-                  ) : (
+                  ) : chunk.done ? null : (
                     <button className="btn" onClick={() => setCurrentTask(task.id, chunk.id)}>
                       Use as session goal
                     </button>
@@ -63,6 +76,9 @@ export function PlanPanel({ task, current }: { task: Task; current: CurrentTask 
               )
             })}
           </ol>
+          <p className="chunk-meta muted">
+            {plan.chunks.filter((c) => c.done).length} of {plan.chunks.length} chunks done
+          </p>
           {!stale && (
             <button className="link-btn" onClick={() => void makePlan(true)}>
               Replan

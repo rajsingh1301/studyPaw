@@ -5,6 +5,7 @@ import type { AiErrorKind, AiResult, Classification, TaskChunk, TaskPlan, Window
 import { setUnknownClassifier } from '../detection'
 import { getSettings } from '../settings/store'
 import { getCurrent, getCurrentTask, getTask, setCurrent } from '../tasks'
+import { bus } from '../eventBus'
 import { getPlan, planBasis, savePlan } from '../tasks/plans'
 import * as client from './client'
 
@@ -48,6 +49,18 @@ async function planTask(taskId: string, options?: { force?: boolean }): Promise<
   return { ok: true, data: plan }
 }
 
+/** Tick a plan chunk off (or back on). */
+function setChunkDone(taskId: string, chunkId: string, done: boolean): TaskPlan | null {
+  const plan = getPlan(taskId)
+  const chunk = plan?.chunks.find((c) => c.id === chunkId)
+  if (!plan || !chunk) return plan ?? null
+  if (chunk.done === done) return plan
+  const updated: TaskPlan = { ...plan, chunks: plan.chunks.map((c) => (c.id === chunkId ? { ...c, done } : c)) }
+  savePlan(updated)
+  bus.emit('tasks:chunkDone', { taskId, chunkId, title: chunk.title, done })
+  return updated
+}
+
 // ---------- Window classification ----------
 
 /** After a connection problem, don't ask again until this time (detection polls every second). */
@@ -86,5 +99,8 @@ async function classifyWindow(win: WindowInfo): Promise<Classification> {
 export function initAi(): void {
   ipcMain.handle(IPC.ai.planTask, (_e, taskId: string, options?: { force?: boolean }) => planTask(taskId, options))
   ipcMain.handle(IPC.ai.getPlan, (_e, taskId: string) => getPlan(taskId) ?? null)
+  ipcMain.handle(IPC.ai.setChunkDone, (_e, taskId: string, chunkId: string, done: boolean) =>
+    setChunkDone(String(taskId), String(chunkId), Boolean(done))
+  )
   setUnknownClassifier(classifyWindow)
 }

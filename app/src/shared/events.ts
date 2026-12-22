@@ -24,6 +24,8 @@ export interface BusEvents {
   'pet:override': OverrideEvent
   'tasks:changed': Task[]
   'tasks:current': CurrentTask
+  /** A plan chunk was ticked off (done: true) or un-ticked. */
+  'tasks:chunkDone': { taskId: string; chunkId: string; title: string; done: boolean }
   'session:completed': SessionSummary
   'rewards:changed': RewardsState
   /** XP awarded for a study session (focused minutes, full-session bonus, quiz answers). */
