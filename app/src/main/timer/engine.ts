@@ -89,6 +89,22 @@ export class TimerEngine {
     this.changePhase(phase, false)
   }
 
+  /** Running phase, time left and cycle position, for saving across restarts. */
+  snapshot(): { phase: RunningPhase; remainingMs: number; sessionNumber: number } | null {
+    const phase = this.activePhase
+    return phase ? { phase, remainingMs: this.msLeft(), sessionNumber: this.sessionNumber } : null
+  }
+
+  /** Come back from a restart: the saved phase, paused, with the time it had left. Only while idle. */
+  restore(saved: { phase: RunningPhase; remainingMs: number; sessionNumber: number }): void {
+    if (this.phase !== 'idle') return
+    this.sessionNumber = Math.max(1, saved.sessionNumber)
+    this.remainingMs = Math.max(0, saved.remainingMs)
+    this.pausedPhase = saved.phase
+    this.endsAt = null
+    this.changePhase('paused', false)
+  }
+
   /** End the current phase now and move to the next one. */
   skip(): void {
     if (this.phase === 'idle') return

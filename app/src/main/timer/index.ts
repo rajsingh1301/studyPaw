@@ -1,11 +1,12 @@
-import { ipcMain, Notification, powerMonitor } from 'electron'
+import { app, ipcMain, Notification, powerMonitor } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
 import type { TimerPhase, TimerState } from '@shared/types'
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
-import { TimerEngine, type PhaseChange, type TimerDurations } from './engine'
+import { dataPath, readJson, writeJson } from '../storage/jsonFile'
+import { TimerEngine, type PhaseChange, type RunningPhase, type TimerDurations } from './engine'
 
 // Pomodoro timer (feature 1). Runs in the main process; emits TimerState on
 // the bus ('timer:state', forwarded to IPC timer:state) every second and on
@@ -23,7 +24,7 @@ const TEST_MODE_MS = MINUTE
 let engine: TimerEngine | null = null
 let testMode = false
 /** Id of the current (or just finished) study session; breaks keep the id of the study before them. */
-let sessionId = randomUUID()
+let sessionId: string = randomUUID()
 
 function durationsFrom(settings: Settings): TimerDurations {
   const t = settings.timer
@@ -122,8 +123,66 @@ function watchPower(): void {
   powerMonitor.on('unlock-screen', onWake)
 }
 
+// ---------- Surviving a restart ----------
+// The running phase is saved on every phase change and every few seconds, so a
+// quit or crash mid-session comes back paused instead of losing the session.
+
+interface SavedTimer {
+  phase: RunningPhase
+  remainingMs: number
+  sessionNumber: number
+  sessionId: string
+  testMode: boolean
+  savedAt: number
+}
+
+const SAVE_EVERY_MS = 10_000
+/** A saved session older than this is stale: start fresh. */
+const MAX_RESTORE_AGE_MS = 12 * 60 * MINUTE
+const savedFile = () => dataPath('timer-state.json')
+let lastSave = 0
+
+function saveTimer(): void {
+  lastSave = Date.now()
+  const snap = engine?.snapshot()
+  const saved: SavedTimer | null = snap ? { ...snap, sessionId, testMode, savedAt: lastSave } : null
+  writeJson(savedFile(), saved)
+}
+
+/** The session the app was in when it last closed, if any (read once at startup by other modules too). */
+export function savedTimer(): SavedTimer | null {
+  const raw = readJson(savedFile()) as SavedTimer | null | undefined
+  if (!raw || typeof raw !== 'object' || !['study', 'break', 'longBreak'].includes(raw.phase)) return null
+  if (Date.now() - raw.savedAt > MAX_RESTORE_AGE_MS) return null
+  return raw
+}
+
+function restoreTimer(): void {
+  const saved = savedTimer()
+  if (!saved || !engine) return
+  sessionId = saved.sessionId
+  testMode = Boolean(saved.testMode)
+  engine.setDurations(durationsFrom(getSettings()))
+  engine.restore(saved)
+  if (Notification.isSupported()) {
+    new Notification({
+      title: 'Welcome back 🐾',
+      body: 'Your session was saved when StudyPaw closed. Press Resume to carry on.'
+    }).show()
+  }
+}
+
 export function initTimer(): void {
-  engine = new TimerEngine(durationsFrom(getSettings()), { onState, onPhaseChange })
+  engine = new TimerEngine(durationsFrom(getSettings()), {
+    onState: (state) => {
+      onState(state)
+      if (state.phase !== 'idle' && state.phase !== 'paused' && Date.now() - lastSave >= SAVE_EVERY_MS) saveTimer()
+    },
+    onPhaseChange: (change, state) => {
+      onPhaseChange(change, state)
+      saveTimer()
+    }
+  })
 
   bus.on('settings:changed', (settings) => engine?.setDurations(durationsFrom(settings)))
 
@@ -148,4 +207,7 @@ export function initTimer(): void {
 
   setInterval(() => engine?.tick(), 1000)
   watchPower()
+  app.on('before-quit', saveTimer)
+  // After the other modules have subscribed to the bus (they're initialised after the timer).
+  setImmediate(restoreTimer)
 }
