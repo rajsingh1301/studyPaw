@@ -72,9 +72,7 @@ export const IPC = {
     /** invoke: (taskId, { force?: boolean }) => AiResult<TaskPlan> — cached unless force or stale */
     planTask: 'ai:planTask',
     /** invoke: (taskId) => TaskPlan | null — cached plan only, never calls the AI */
-    getPlan: 'ai:getPlan',
-    /** invoke: (WindowInfo) => Classification */
-    classify: 'ai:classify'
+    getPlan: 'ai:getPlan'
   },
   quiz: {
     /** push: QuizState (to the quiz popup) */
