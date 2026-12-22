@@ -5,6 +5,7 @@ import { bus } from '../eventBus'
 import { listResults, listWeakTopics } from '../quiz/store'
 import { getRewards } from '../rewards'
 import { getCurrentTask, listTasks } from '../tasks'
+import { isTestMode } from '../timer'
 import { counted, distractedMs, focusScore, quizScore, topSites, weekly } from './compute'
 import { listDistractions } from './distractionLog'
 import { listOverrides } from './overrideLog'
@@ -25,6 +26,7 @@ interface ActiveSession {
   taskTitle?: string
   goalTitle?: string
   completed: Map<string, string>
+  test: boolean
 }
 
 let active: ActiveSession | null = null
@@ -42,7 +44,7 @@ function send(channel: string, payload: unknown): void {
 
 function startSession(id: string): void {
   const now = Date.now()
-  const session: ActiveSession = { id, startedAt: now, studyMs: 0, runningSince: now, completed: new Map() }
+  const session: ActiveSession = { id, startedAt: now, studyMs: 0, runningSince: now, completed: new Map(), test: isTestMode() }
   active = session
   void getCurrentTask().then((current) => {
     if (!current) return
@@ -84,7 +86,8 @@ function finishSession(endedAt: number): void {
       ...(session.goalTitle ? { goalTitle: session.goalTitle } : {}),
       quizResults: listResults({ sessionId: session.id }),
       // XP comes from the rewards module ('rewards:sessionXp'); it may already have arrived.
-      xpEarned: pendingXp.get(session.id) ?? 0
+      xpEarned: pendingXp.get(session.id) ?? 0,
+      ...(session.test ? { test: true } : {})
     }
     pendingXp.delete(session.id)
     saveSession(summary)
@@ -175,7 +178,9 @@ export function initReport(): void {
   ipcMain.handle(IPC.report.sessions, () => listSessions().slice(0, 30))
   ipcMain.handle(IPC.report.weekly, () =>
     weekly(
-      listSessions().map((s) => ({ ...s, quizResults: listResults({ sessionId: s.id }) })),
+      listSessions()
+        .filter((s) => !s.test)
+        .map((s) => ({ ...s, quizResults: listResults({ sessionId: s.id }) })),
       getRewards().streakDays
     )
   )

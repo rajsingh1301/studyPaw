@@ -226,6 +226,8 @@ export interface SessionSummary {
   /** Quiz answered in the break after this session. */
   quizResults: QuizResult[]
   xpEarned: number
+  /** Ran in 1-minute test mode: shown in the session list, left out of the weekly view, no XP or streak. */
+  test?: boolean
 }
 
 /** A site or app that distracted the user. */

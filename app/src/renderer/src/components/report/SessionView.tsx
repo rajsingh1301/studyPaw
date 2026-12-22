@@ -33,6 +33,7 @@ export function SessionView({ version }: { version: number }) {
         {sessions.map((x) => (
           <option key={x.id} value={x.id}>
             {sessionLabel(x.startedAt, x.studyMs, x.focusScore)}
+            {x.test ? ' · test run' : ''}
           </option>
         ))}
       </select>

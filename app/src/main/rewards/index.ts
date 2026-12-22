@@ -4,6 +4,7 @@ import type { Accessory, RewardsState } from '@shared/types'
 import { cheerPet } from '../escalation'
 import { bus } from '../eventBus'
 import { listResults } from '../quiz/store'
+import { isTestMode } from '../timer'
 import { dataPath, readJson, writeJson } from '../storage/jsonFile'
 import {
   addXp,
@@ -36,10 +37,14 @@ interface ActiveSession {
   /** Last remaining time seen while studying (to tell a finished session from a skipped one). */
   lastRemainingMs: number
   distractedMs: number
+  /** Test-mode sessions earn nothing. */
+  test: boolean
 }
 let active: ActiveSession | null = null
 /** Session whose break is running (its quiz is scored when the break ends). */
 let inBreakFor: string | null = null
+/** Test-mode sessions, whose quiz earns no XP either. */
+const testSessions = new Set<string>()
 
 const file = () => dataPath('rewards.json')
 
@@ -90,6 +95,7 @@ function finishSession(now: number, stopped: boolean): void {
   if (!session) return
   pause(now)
   active = null
+  if (session.test) return
   // Wait for other listeners (escalation closes any open distraction first).
   setTimeout(() => {
     const full = !stopped && session.lastRemainingMs <= FULL_SESSION_SLACK_MS
@@ -103,7 +109,7 @@ function finishSession(now: number, stopped: boolean): void {
 
 /** Break over: +XP per correct quiz answer for the session before it (once). */
 function scoreQuiz(sessionId: string): void {
-  if (stored.quizAwarded.includes(sessionId)) return
+  if (stored.quizAwarded.includes(sessionId) || testSessions.delete(sessionId)) return
   const correct = listResults({ sessionId }).filter((r) => r.correct && !r.skipped).length
   const quizAwarded = [...stored.quizAwarded, sessionId].slice(-100)
   if (correct > 0) award(correct * XP_CORRECT_ANSWER, `${correct} correct quiz answer${correct === 1 ? '' : 's'}`, { ...stored, quizAwarded }, sessionId)
@@ -129,7 +135,8 @@ export function initRewards(): void {
         setTimeout(() => scoreQuiz(id), 0) // after the quiz closes and logs its skips
       }
       inBreakFor = null
-      active = { id: sessionId, studyMs: 0, runningSince: now, lastRemainingMs: Infinity, distractedMs: 0 }
+      active = { id: sessionId, studyMs: 0, runningSince: now, lastRemainingMs: Infinity, distractedMs: 0, test: isTestMode() }
+      if (active.test) testSessions.add(sessionId)
       // A good streak: the pup starts the session happy (after escalation resets its mood).
       const cheer = cheerSeconds(currentStreak(stored))
       if (cheer) setTimeout(() => cheerPet(cheer * 1000), 0)

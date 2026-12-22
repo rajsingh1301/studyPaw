@@ -64,6 +64,11 @@ export function getTimerState(): TimerState {
   return engine?.getState() ?? { phase: 'idle', remainingMs: 0, sessionNumber: 1 }
 }
 
+/** True while a 1-minute test run is going (it must not count toward XP, streak or the weekly view). */
+export function isTestMode(): boolean {
+  return testMode
+}
+
 /** Id of the current study session (breaks report the session they follow). */
 export function getSessionId(): string {
   return sessionId
