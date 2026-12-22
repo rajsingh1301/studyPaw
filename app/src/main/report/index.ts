@@ -5,9 +5,10 @@ import { bus } from '../eventBus'
 import { listResults, listWeakTopics } from '../quiz/store'
 import { getRewards } from '../rewards'
 import { getCurrentTask, listTasks } from '../tasks'
-import { isTestMode } from '../timer'
+import { dataPath, readJson, writeJson } from '../storage/jsonFile'
+import { isTestMode, savedTimer } from '../timer'
 import { counted, distractedMs, focusScore, quizScore, topSites, weekly } from './compute'
-import { listDistractions } from './distractionLog'
+import { closeOpenDistractions, listDistractions } from './distractionLog'
 import { listOverrides } from './overrideLog'
 import { getSession, listSessions, saveSession } from './sessionStore'
 
@@ -40,6 +41,42 @@ const pendingXp = new Map<string, number>()
 
 const STUDY_ENDS: TimerPhase[] = ['break', 'longBreak', 'idle']
 
+// ---------- Surviving a restart ----------
+// The session in progress is saved so a quit or crash doesn't lose its study
+// time; the timer restores the phase (paused) and this picks the session back up.
+
+interface SavedSession extends Omit<ActiveSession, 'completed' | 'chunks' | 'runningSince'> {
+  completed: [string, string][]
+  chunks: [string, string][]
+}
+const activeFile = () => dataPath('report-active.json')
+const PERSIST_EVERY_MS = 10_000
+let lastPersist = 0
+
+function persist(): void {
+  const now = Date.now()
+  lastPersist = now
+  let saved: SavedSession | null = null
+  if (active) {
+    const { runningSince, completed, chunks, ...rest } = active
+    // Count the running stretch up to now; it comes back paused.
+    saved = { ...rest, studyMs: rest.studyMs + (runningSince != null ? now - runningSince : 0), completed: [...completed], chunks: [...chunks] }
+  }
+  writeJson(activeFile(), { session: saved, inBreakFor })
+}
+
+function restore(): void {
+  const timer = savedTimer()
+  const raw = readJson(activeFile()) as { session?: SavedSession | null; inBreakFor?: string | null } | undefined
+  if (!timer || !raw) return
+  if (timer.phase === 'study' && raw.session?.id === timer.sessionId) {
+    closeOpenDistractions(timer.sessionId, timer.savedAt)
+    active = { ...raw.session, runningSince: null, completed: new Map(raw.session.completed), chunks: new Map(raw.session.chunks) }
+  } else if (timer.phase !== 'study' && raw.inBreakFor === timer.sessionId) {
+    inBreakFor = timer.sessionId
+  }
+}
+
 function send(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
 }
@@ -52,6 +89,7 @@ function startSession(id: string): void {
     if (!current) return
     session.taskTitle = current.task.title
     if (current.chunk) session.goalTitle = current.chunk.title
+    persist()
   })
 }
 
@@ -111,7 +149,10 @@ function refresh(id: string, extra?: Partial<SessionSummary>): SessionSummary | 
 
 /** A task was just marked done: credit it to the running session or the one whose break this is. */
 function creditTask(id: string, title: string): void {
-  if (active) active.completed.set(id, title)
+  if (active) {
+    active.completed.set(id, title)
+    persist()
+  }
   else if (inBreakFor) {
     const saved = getSession(inBreakFor)
     if (saved && !saved.tasksCompleted.includes(id)) {
@@ -128,6 +169,7 @@ function creditChunk(chunkId: string, title: string, done: boolean): void {
   if (active) {
     if (done) active.chunks.set(chunkId, title)
     else active.chunks.delete(chunkId)
+    persist()
   } else if (inBreakFor && done) {
     const saved = getSession(inBreakFor)
     const titles = saved?.completedChunkTitles ?? []
@@ -147,6 +189,7 @@ function buildReport(summary: SessionSummary): SessionReport {
 }
 
 export function initReport(): void {
+  restore()
   void listTasks().then((tasks) => (taskStatus = new Map(tasks.map((t) => [t.id, t.status]))))
 
   bus.on('timer:phaseChanged', ({ from, to, sessionId }) => {
@@ -171,6 +214,12 @@ export function initReport(): void {
       inBreakFor = null
       setTimeout(() => refresh(id), 0)
     }
+    persist()
+  })
+
+  // Save the running session's study time now and then, so a crash loses little.
+  bus.on('timer:state', (s) => {
+    if (s.phase === 'study' && active && Date.now() - lastPersist >= PERSIST_EVERY_MS) persist()
   })
 
   bus.on('tasks:chunkDone', ({ chunkId, title, done }) => creditChunk(chunkId, title, done))

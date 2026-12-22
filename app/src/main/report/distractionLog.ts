@@ -24,6 +24,12 @@ export function saveDistraction(event: DistractionEvent): void {
   writeJson(dataPath(FILE), events)
 }
 
+/** Distractions left open by a quit or crash end when the app last saved (not when it restarts). */
+export function closeOpenDistractions(sessionId: string, at: number): void {
+  const open = load().filter((e) => e.sessionId === sessionId && e.endedAt === undefined)
+  for (const e of open) saveDistraction({ ...e, endedAt: Math.max(e.startedAt, at) })
+}
+
 export function listDistractions(filter?: { sessionId?: string; since?: number }): DistractionEvent[] {
   return load().filter(
     (e) =>
