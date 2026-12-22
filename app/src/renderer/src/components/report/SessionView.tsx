@@ -50,6 +50,7 @@ export function SessionView({ version }: { version: number }) {
           value={quiz.answered ? `${quiz.correct}/${quiz.answered}` : '—'}
           sub={quiz.skipped ? `${quiz.skipped} skipped` : quiz.answered ? 'none skipped' : 'no quiz'}
         />
+        <Tile label="Pet XP" value={s.xpEarned ? `+${s.xpEarned}` : '0'} sub="focus, full session and quiz" />
       </div>
 
       <Panel title="Distraction timeline">

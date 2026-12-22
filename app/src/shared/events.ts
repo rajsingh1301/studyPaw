@@ -26,6 +26,8 @@ export interface BusEvents {
   'tasks:current': CurrentTask
   'session:completed': SessionSummary
   'rewards:changed': RewardsState
+  /** XP awarded for a study session (focused minutes, full-session bonus, quiz answers). */
+  'rewards:sessionXp': { sessionId: string; xp: number }
   'settings:changed': Settings
 }
 

@@ -69,9 +69,10 @@ function commit(next: StoredRewards, unlocked: Accessory[] = []): void {
   }
 }
 
-function award(xp: number, reason: string, base = stored): void {
+function award(xp: number, reason: string, base = stored, sessionId?: string): void {
   const { next, unlocked } = addXp(base, xp, reason)
   commit(next, unlocked)
+  if (sessionId && xp > 0) bus.emit('rewards:sessionXp', { sessionId, xp })
 }
 
 // ---------- Sessions ----------
@@ -95,7 +96,7 @@ function finishSession(now: number, stopped: boolean): void {
     const focusedMinutes = Math.floor(Math.max(0, session.studyMs - session.distractedMs) / 60_000)
     const xp = focusedMinutes * XP_PER_FOCUSED_MINUTE + (full ? XP_FULL_SESSION : 0)
     const base = full ? recordFullSession(stored) : stored
-    if (xp > 0) award(xp, full ? `${focusedMinutes} focused min + full session` : `${focusedMinutes} focused min`, base)
+    if (xp > 0) award(xp, full ? `${focusedMinutes} focused min + full session` : `${focusedMinutes} focused min`, base, session.id)
     else if (base !== stored) commit(base)
   }, 0)
 }
@@ -105,7 +106,7 @@ function scoreQuiz(sessionId: string): void {
   if (stored.quizAwarded.includes(sessionId)) return
   const correct = listResults({ sessionId }).filter((r) => r.correct && !r.skipped).length
   const quizAwarded = [...stored.quizAwarded, sessionId].slice(-100)
-  if (correct > 0) award(correct * XP_CORRECT_ANSWER, `${correct} correct quiz answer${correct === 1 ? '' : 's'}`, { ...stored, quizAwarded })
+  if (correct > 0) award(correct * XP_CORRECT_ANSWER, `${correct} correct quiz answer${correct === 1 ? '' : 's'}`, { ...stored, quizAwarded }, sessionId)
   else commit({ ...stored, quizAwarded })
 }
 

@@ -31,6 +31,8 @@ let active: ActiveSession | null = null
 /** Session whose break is running now (tasks done and quiz answers go to it). */
 let inBreakFor: string | null = null
 let taskStatus = new Map<string, TaskStatus>()
+/** XP awarded before the session's summary was saved (the two run in the same tick). */
+const pendingXp = new Map<string, number>()
 
 const STUDY_ENDS: TimerPhase[] = ['break', 'longBreak', 'idle']
 
@@ -81,9 +83,10 @@ function finishSession(endedAt: number): void {
       ...(session.taskTitle ? { taskTitle: session.taskTitle } : {}),
       ...(session.goalTitle ? { goalTitle: session.goalTitle } : {}),
       quizResults: listResults({ sessionId: session.id }),
-      // XP is awarded by the rewards module (it listens for session:completed).
-      xpEarned: 0
+      // XP comes from the rewards module ('rewards:sessionXp'); it may already have arrived.
+      xpEarned: pendingXp.get(session.id) ?? 0
     }
+    pendingXp.delete(session.id)
     saveSession(summary)
     bus.emit('session:completed', summary)
     send(IPC.report.changed, summary)
@@ -150,6 +153,12 @@ export function initReport(): void {
       inBreakFor = null
       setTimeout(() => refresh(id), 0)
     }
+  })
+
+  bus.on('rewards:sessionXp', ({ sessionId, xp }) => {
+    const saved = getSession(sessionId)
+    if (saved) refresh(sessionId, { xpEarned: saved.xpEarned + xp })
+    else pendingXp.set(sessionId, (pendingXp.get(sessionId) ?? 0) + xp)
   })
 
   bus.on('tasks:changed', (tasks) => {
