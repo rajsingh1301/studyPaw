@@ -3,7 +3,7 @@ import { IPC } from '@shared/ipc'
 import type { SessionReport, SessionSummary } from '@shared/types'
 import { DistractionTimeline } from './DistractionTimeline'
 import { minutes, sessionLabel } from './format'
-import { Panel, Tile } from './Tiles'
+import { ConfidenceTile, Panel, Tile } from './Tiles'
 import { TopSites } from './TopSites'
 
 export function SessionView({ version }: { version: number }) {
@@ -51,6 +51,7 @@ export function SessionView({ version }: { version: number }) {
           value={quiz.answered ? `${quiz.correct}/${quiz.answered}` : '—'}
           sub={quiz.skipped ? `${quiz.skipped} skipped` : quiz.answered ? 'none skipped' : 'no quiz'}
         />
+        <ConfidenceTile quiz={quiz} />
         <Tile label="Pet XP" value={s.xpEarned ? `+${s.xpEarned}` : '0'} sub="focus, full session and quiz" />
       </div>
 

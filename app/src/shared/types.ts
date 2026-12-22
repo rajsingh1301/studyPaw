@@ -251,6 +251,14 @@ export interface QuizScore {
   correct: number
   answered: number
   skipped: number
+  /** Answers given with a confidence rating, and how well that confidence matched. */
+  rated: number
+  /** Said "certain" but were wrong: misconceptions to fix first. */
+  confidentWrong: number
+  /** Said "certain" and were right. */
+  confidentRight: number
+  /** Said "guessing" but were right: knowledge they didn't trust. */
+  guessedRight: number
 }
 
 /** Everything the Report page shows for one session. */

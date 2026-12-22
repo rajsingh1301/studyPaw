@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IPC } from '@shared/ipc'
 import type { WeeklyReport } from '@shared/types'
-import { Panel, Tile } from './Tiles'
+import { ConfidenceTile, Panel, Tile } from './Tiles'
 import { TopSites } from './TopSites'
 import { WeeklyCharts } from './WeeklyCharts'
 
@@ -30,6 +30,7 @@ export function WeekView({ version }: { version: number }) {
           value={week.quiz.answered ? `${week.quiz.correct}/${week.quiz.answered}` : '—'}
           sub={`${week.tasksCompleted} task${week.tasksCompleted === 1 ? '' : 's'}, ${week.chunksCompleted} chunk${week.chunksCompleted === 1 ? '' : 's'} done`}
         />
+        <ConfidenceTile quiz={week.quiz} />
       </div>
 
       <Panel title="Last 7 days">

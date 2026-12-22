@@ -67,10 +67,15 @@ export function topSites(events: DistractionEvent[], limit = 5, until = Date.now
 
 export function quizScore(results: QuizResult[]): QuizScore {
   const answered = results.filter((r) => !r.skipped)
+  const rated = answered.filter((r) => r.confidence)
   return {
     correct: answered.filter((r) => r.correct).length,
     answered: answered.length,
-    skipped: results.length - answered.length
+    skipped: results.length - answered.length,
+    rated: rated.length,
+    confidentWrong: rated.filter((r) => r.confidence === 'certain' && !r.correct).length,
+    confidentRight: rated.filter((r) => r.confidence === 'certain' && r.correct).length,
+    guessedRight: rated.filter((r) => r.confidence === 'guess' && r.correct).length
   }
 }
 
