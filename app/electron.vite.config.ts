@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
 const shared = { '@shared': resolve('src/shared') }
+const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version
 
 export default defineConfig({
   main: {
@@ -24,6 +26,7 @@ export default defineConfig({
     root: 'src',
     resolve: { alias: shared },
     plugins: [react()],
+    define: { __APP_VERSION__: JSON.stringify(version) },
     build: {
       rollupOptions: {
         input: {

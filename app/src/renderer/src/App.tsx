@@ -52,7 +52,7 @@ export function App() {
             {PAGES[key].label}
           </button>
         ))}
-        <div className="sidebar-foot">v0.1.0</div>
+        <div className="sidebar-foot">v{__APP_VERSION__}</div>
       </nav>
       <main className="content">
         {/* Keyed by page so a crash on one page doesn't stick when you switch. */}
