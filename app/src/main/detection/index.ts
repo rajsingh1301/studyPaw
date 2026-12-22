@@ -1,10 +1,10 @@
 import { BrowserWindow, ipcMain, shell } from 'electron'
 import { activeWindow } from 'get-windows'
 import { IPC } from '@shared/ipc'
-import type { Classification, ClassifiedWindow, WindowInfo } from '@shared/types'
+import type { Classification, ClassifiedWindow, FocusGuide, WindowInfo } from '@shared/types'
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
-import { classifyByLists, normalizeTitle } from './classify'
+import { classifyByLists, matchesTerm, normalizeTitle } from './classify'
 
 // Distraction detection (feature 3). During study phases only, reads the active window every second and
 // emits WindowInfo ('detection:window') and its ClassifiedWindow
@@ -86,12 +86,26 @@ export function getLastExternalWindow(): WindowInfo | null {
   return lastExternal
 }
 
+// ---------- The current task's focus guide ("Plan my day") ----------
+
+/** Where to stay and what to avoid for the task being studied: added to the allow/block lists. */
+let taskFocus: FocusGuide = { stayOn: [], avoid: [] }
+
+export function setTaskFocus(guide: FocusGuide | null): void {
+  taskFocus = guide ? { stayOn: [...guide.stayOn], avoid: [...guide.avoid] } : { stayOn: [], avoid: [] }
+}
+
 // ---------- Classification ----------
 
 export function classify(win: WindowInfo, ownProcess = false): ClassifiedWindow {
   if (ownProcess) return { window: win, classification: 'focus', source: 'default' }
 
-  const { allowlist, blocklist, ambiguous, useAi } = getSettings().detection
+  const settings = getSettings().detection
+  const { ambiguous, useAi } = settings
+  // "Stay on YouTube" must not wave through every video: ambiguous sites stay with the AI.
+  const stayOn = taskFocus.stayOn.filter((place) => !ambiguous.some((site) => matchesTerm(place, site)))
+  const allowlist = [...settings.allowlist, ...stayOn]
+  const blocklist = [...settings.blocklist, ...taskFocus.avoid]
   const verdict = classifyByLists(win, { allowlist, blocklist, ambiguous }, sessionAllowed)
   if (verdict.classification !== 'unknown') {
     return { window: win, classification: verdict.classification, source: verdict.source }

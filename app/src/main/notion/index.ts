@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { NotionStatus } from '@shared/types'
+import { makeAgenda } from '../ai/agenda'
 import { refreshTasks, registerTaskSource } from '../tasks'
 import { NotionApi, NotionError } from './api'
 import { cancelConnect, connect, forgetAuth, getAuth, isConnecting, loadAuth, refreshAuth } from './auth'
@@ -76,7 +77,10 @@ async function connectNotion(onConnected: () => void): Promise<NotionStatus> {
     return broadcast()
   }
   onConnected()
-  return syncNotion()
+  const status = await syncNotion()
+  // First connect: the pup reads the new tasks and plans the day straight away.
+  if (status.openTasks > 0) void makeAgenda()
+  return status
 }
 
 async function disconnectNotion(): Promise<NotionStatus> {

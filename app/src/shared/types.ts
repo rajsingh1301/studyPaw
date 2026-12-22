@@ -129,6 +129,39 @@ export interface CurrentTask {
   chunkId: string | null
 }
 
+// ---------- Plan my day ----------
+
+/** Where to be on screen for a task, and what to keep away from. */
+export interface FocusGuide {
+  stayOn: string[]
+  avoid: string[]
+}
+
+export interface AgendaItem extends FocusGuide {
+  taskId: string
+  /** Title when planned, in case the task changes or disappears. */
+  title: string
+  sessions: number
+  why: string
+}
+
+/** Today's plan across all open tasks (local and Notion), made by the AI. */
+export interface Agenda {
+  /** Local date it was made for, YYYY-MM-DD. */
+  date: string
+  createdAt: number
+  /** The pup's note about the plan. */
+  message: string
+  items: AgendaItem[]
+}
+
+/** What the pup says in a speech bubble next to it. */
+export interface PetSpeech {
+  text: string
+  /** Which side of the pet the bubble goes (towards the middle of the screen). */
+  side: 'left' | 'right'
+}
+
 // ---------- Notion ----------
 
 /** What the Settings/Tasks pages show about the Notion connection. */

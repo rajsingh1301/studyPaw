@@ -29,6 +29,20 @@ const QuizResponse = z.object({
     .min(1)
 })
 const GradeResponse = z.object({ correct: z.boolean(), explanation: z.string() })
+const AgendaResponse = z.object({
+  message: z.string(),
+  items: z
+    .array(
+      z.object({
+        taskId: z.string(),
+        sessions: z.number().int().min(1),
+        why: z.string(),
+        stayOn: z.array(z.string()),
+        avoid: z.array(z.string())
+      })
+    )
+    .min(1)
+})
 const NotionTokenResponse = z.object({
   accessToken: z.string().min(1),
   refreshToken: z.string().nullable(),
@@ -42,11 +56,12 @@ export type ClassifyData = z.infer<typeof ClassifyResponse>
 export type QuizData = z.infer<typeof QuizResponse>
 export type GradeData = z.infer<typeof GradeResponse>
 export type NotionTokenData = z.infer<typeof NotionTokenResponse>
+export type AgendaData = z.infer<typeof AgendaResponse>
 
 // ---------- Transport ----------
 
 // Generous: Gemini can take tens of seconds when busy. The UI shows progress meanwhile.
-const TIMEOUT_MS = { plan: 75_000, quiz: 75_000, grade: 45_000, classify: 20_000 } as const
+const TIMEOUT_MS = { plan: 75_000, quiz: 75_000, grade: 45_000, classify: 20_000, agenda: 90_000 } as const
 
 const fail = (error: AiError): AiResult<never> => ({ ok: false, error })
 
@@ -144,4 +159,16 @@ export function notionLoginUrl(port: number, state: string): string {
   url.searchParams.set('port', String(port))
   url.searchParams.set('state', state)
   return url.toString()
+}
+
+export interface AgendaInput {
+  today: string
+  studyMinutes: number
+  sessions: number
+  tasks: { id: string; title: string; notes: string; dueDate?: string; status: 'todo' | 'inProgress'; list?: string }[]
+}
+
+/** "Plan my day" across all open tasks. */
+export function agenda(input: AgendaInput): Promise<AiResult<AgendaData>> {
+  return post('/api/ai/agenda', input, AgendaResponse, TIMEOUT_MS.agenda)
 }

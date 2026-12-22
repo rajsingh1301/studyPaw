@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IPC } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
-import type { Accessory, PetMood } from '@shared/types'
+import type { Accessory, PetMood, PetSpeech } from '@shared/types'
 import { Dog } from './Dog'
 import { playBark } from './bark'
 import { useLowFpsAnimations } from './useLowFpsAnimations'
@@ -16,13 +16,15 @@ export function Overlay() {
   const [mood, setMood] = useState<PetMood>('idle')
   const [accessories, setAccessories] = useState<Accessory[]>([])
   const [pet, setPet] = useState<Settings['pet'] | null>(null)
+  const [speech, setSpeech] = useState<PetSpeech | null>(null)
 
   useEffect(() => {
     void window.studypaw.invoke<Settings>(IPC.settings.get).then((s) => setPet(s.pet))
     const offs = [
       window.studypaw.on<PetMood>(IPC.pet.setMood, setMood),
       window.studypaw.on<Accessory[]>(IPC.pet.accessories, setAccessories),
-      window.studypaw.on<Settings>(IPC.settings.changed, (s) => setPet(s.pet))
+      window.studypaw.on<Settings>(IPC.settings.changed, (s) => setPet(s.pet)),
+      window.studypaw.on<PetSpeech | null>(IPC.pet.say, setSpeech)
     ]
     return () => offs.forEach((off) => off())
   }, [])
@@ -41,16 +43,24 @@ export function Overlay() {
     return () => clearInterval(id)
   }, [barking, visualOnly, volume])
 
+  const petBox = speech && pet ? { width: pet.size, height: pet.size } : undefined
   return (
-    <div className={`overlay${barking && visualOnly ? ' overlay-shake' : ''}`}>
-      <Dog mood={mood} accessories={accessories} />
-      <div className={`bubble${barking ? ' show' : ''}`} aria-hidden={!barking}>
-        WOOF!
-      </div>
-      <div className={`zzz${mood === 'sleeping' ? ' show' : ''}`} aria-hidden>
-        <span>z</span>
-        <span>z</span>
-        <span>Z</span>
+    <div className={speech ? `pet-stage talking side-${speech.side}` : 'pet-stage'}>
+      {speech && (
+        <div className="say" role="status">
+          {speech.text}
+        </div>
+      )}
+      <div className={`overlay${barking && visualOnly ? ' overlay-shake' : ''}`} style={petBox}>
+        <Dog mood={mood} accessories={accessories} />
+        <div className={`bubble${barking ? ' show' : ''}`} aria-hidden={!barking}>
+          WOOF!
+        </div>
+        <div className={`zzz${mood === 'sleeping' ? ' show' : ''}`} aria-hidden>
+          <span>z</span>
+          <span>z</span>
+          <span>Z</span>
+        </div>
       </div>
     </div>
   )

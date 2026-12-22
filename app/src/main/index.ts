@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { SettingsPatch } from '@shared/settings'
-import type { Accessory, PetMood } from '@shared/types'
+import type { Accessory, PetMood, PetSpeech } from '@shared/types'
 import { followWindow, petDisplay } from './display'
 import { bus } from './eventBus'
 import { loadEntry, preloadPath } from './windows'
@@ -16,6 +16,7 @@ import { getPetMood, initEscalation } from './escalation'
 import { initTray } from './tray'
 import { initQuiz } from './quiz'
 import { initNotion } from './notion'
+import { initAgenda } from './ai/agenda'
 
 let mainWindow: BrowserWindow | null = null
 let overlayWindow: BrowserWindow | null = null
@@ -41,17 +42,26 @@ function createMainWindow(): void {
   loadEntry(mainWindow, 'renderer')
 }
 
+/** The pup's speech bubble, while it's talking. */
+let speech: { text: string; timer: NodeJS.Timeout } | null = null
+/** Extra width for the speech bubble next to the pet. */
+const SPEECH_WIDTH = 250
+const SPEECH_MIN_HEIGHT = 150
+
 /** Place the overlay in its corner at its size, and show/hide it, from settings. */
 function layoutOverlay(): void {
   if (!overlayWindow) return
   const { corner, size, visible, alwaysShow } = getSettings().pet
-  // The pet hides while the timer is idle, unless "always show" is on.
-  const show = visible && (alwaysShow || getTimerState().phase !== 'idle')
+  // The pet hides while the timer is idle, unless "always show" is on (or it has something to say).
+  const show = visible && (alwaysShow || getTimerState().phase !== 'idle' || speech !== null)
   const { workArea } = petDisplay()
   const margin = 16
-  const x = corner.endsWith('Left') ? workArea.x + margin : workArea.x + workArea.width - size - margin
-  const y = corner.startsWith('top') ? workArea.y + margin : workArea.y + workArea.height - size - margin
-  overlayWindow.setBounds({ x, y, width: size, height: size })
+  // While talking the window grows towards the middle of the screen; the pet itself stays put.
+  const width = speech ? size + SPEECH_WIDTH : size
+  const height = speech ? Math.max(size, SPEECH_MIN_HEIGHT) : size
+  const x = corner.endsWith('Left') ? workArea.x + margin : workArea.x + workArea.width - width - margin
+  const y = corner.startsWith('top') ? workArea.y + margin : workArea.y + workArea.height - height - margin
+  overlayWindow.setBounds({ x, y, width, height })
   if (show && !overlayWindow.isVisible()) overlayWindow.showInactive()
   if (!show && overlayWindow.isVisible()) overlayWindow.hide()
 }
@@ -89,6 +99,23 @@ function createOverlayWindow(): void {
   loadEntry(overlayWindow, 'overlay')
 }
 
+/** The pup says `text` in a bubble for `ms`, then the bubble goes away. */
+function petSay(text: string, ms: number): void {
+  if (speech) clearTimeout(speech.timer)
+  if (!getSettings().pet.visible) return
+  speech = {
+    text,
+    timer: setTimeout(() => {
+      speech = null
+      overlayWindow?.webContents.send(IPC.pet.say, null)
+      layoutOverlay()
+    }, ms)
+  }
+  layoutOverlay()
+  const side = getSettings().pet.corner.endsWith('Left') ? 'right' : 'left'
+  overlayWindow?.webContents.send(IPC.pet.say, { text, side } satisfies PetSpeech)
+}
+
 /** Send a push message to every open window. */
 export function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
@@ -109,6 +136,7 @@ function registerCoreIpc(): void {
   screen.on('display-metrics-changed', () => layoutOverlay())
   bus.on('timer:state', (s) => broadcast(IPC.timer.state, s))
   bus.on('pet:mood', (m) => broadcast(IPC.pet.setMood, m))
+  bus.on('pet:say', ({ text, ms }) => petSay(text, ms))
 
   // Preview from the Settings debug controls: the renderer invokes the same
   // channels the overlay listens on, and main re-broadcasts them.
@@ -150,6 +178,7 @@ void app.whenReady().then(() => {
   initRewards()
   initEscalation()
   initQuiz()
+  initAgenda()
 
   const showMain = (): void => {
     if (!mainWindow) createMainWindow()

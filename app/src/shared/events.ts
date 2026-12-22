@@ -24,6 +24,8 @@ export interface BusEvents {
   'distraction:ended': DistractionEvent
   'pet:mood': PetMood
   'pet:override': OverrideEvent
+  /** Make the pup say something in a speech bubble for `ms`. */
+  'pet:say': { text: string; ms: number }
   'tasks:changed': Task[]
   'tasks:current': CurrentTask
   /** A plan chunk was ticked off (done: true) or un-ticked. */

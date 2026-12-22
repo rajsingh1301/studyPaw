@@ -26,7 +26,9 @@ export const IPC = {
     /** invoke: () => AllowResult — user pressed "This is for study" */
     allowCurrent: 'pet:allowCurrent',
     /** push: OverrideEvent */
-    override: 'pet:override'
+    override: 'pet:override',
+    /** push: PetSpeech | null — show or hide the pup's speech bubble */
+    say: 'pet:say'
   },
   detection: {
     /** push: WindowInfo */
@@ -90,7 +92,13 @@ export const IPC = {
     /** invoke: (taskId) => TaskPlan | null — cached plan only, never calls the AI */
     getPlan: 'ai:getPlan',
     /** invoke: (taskId, chunkId, done: boolean) => TaskPlan | null — tick a plan chunk off (or back on) */
-    setChunkDone: 'ai:setChunkDone'
+    setChunkDone: 'ai:setChunkDone',
+    /** invoke: () => Agenda | null — today's plan if one was made (never calls the AI) */
+    agenda: 'ai:agenda',
+    /** invoke: () => AiResult<Agenda> — plan the day now from all open tasks */
+    makeAgenda: 'ai:makeAgenda',
+    /** push: Agenda | null */
+    agendaChanged: 'ai:agendaChanged'
   },
   quiz: {
     /** push: QuizState (to the quiz popup) */
