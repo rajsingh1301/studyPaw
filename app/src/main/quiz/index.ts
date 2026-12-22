@@ -7,13 +7,14 @@ import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
 import { getCurrentTask } from '../tasks'
 import { loadEntry, preloadPath } from '../windows'
-import { addWeakTopic, listWeakTopics, saveResult } from './store'
+import { addWeakTopic, listWeakTopics, resolveWeakTopic, saveResult } from './store'
 
 // Break quiz (feature 8). When a study phase ends in a break, the pet asks 1-2
 // questions about what was just studied in a small popup.
 //   content: current plan chunk + task notes; if there's nothing, ask "What did you study?"
 //   grading: multiple choice locally; short answers by the AI (self-grade if unreachable)
-//   logging: every answer and skip is saved; wrong answers add a weak topic
+//   logging: every answer and skip is saved; wrong answers add a weak topic,
+//            right answers on a weak topic count it down until it's gone
 
 let state: QuizState | null = null
 let content = ''
@@ -148,6 +149,7 @@ function record(q: QuizQuestion, fields: Pick<QuizResult, 'answer' | 'correct' |
   }
   saveResult(result)
   if (!result.correct && !result.skipped) addWeakTopic(q.topic)
+  else if (result.correct) resolveWeakTopic(q.topic)
   state = { ...state, results: [...state.results, result] }
 }
 

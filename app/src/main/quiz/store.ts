@@ -49,6 +49,20 @@ export function addWeakTopic(topic: string, at = Date.now()): void {
   writeJson(dataPath('weak-topics.json'), list)
 }
 
+/**
+ * A correct answer on a weak topic: one miss fewer, and the topic is dropped
+ * once it reaches zero, so the list shows what still needs review.
+ */
+export function resolveWeakTopic(topic: string): void {
+  const name = topic.trim().toLowerCase()
+  const list = loadWeak()
+  const i = list.findIndex((w) => w.topic.toLowerCase() === name)
+  if (i < 0) return
+  list[i]!.misses -= 1
+  if (list[i]!.misses <= 0) list.splice(i, 1)
+  writeJson(dataPath('weak-topics.json'), list)
+}
+
 /** Most-missed first, then most recent. */
 export function listWeakTopics(): WeakTopic[] {
   return [...loadWeak()].sort((a, b) => b.misses - a.misses || b.lastMissedAt - a.lastMissedAt)
