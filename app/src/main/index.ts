@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { SettingsPatch } from '@shared/settings'
 import type { Accessory, PetMood } from '@shared/types'
@@ -115,9 +115,29 @@ function registerCoreIpc(): void {
   ipcMain.handle(IPC.pet.accessories, (_e, items: Accessory[]) => broadcast(IPC.pet.accessories, items))
 }
 
+/**
+ * No window may open other windows, navigate away from the app's own pages or
+ * embed webviews. Web links open in the default browser instead.
+ */
+function lockDownWebContents(): void {
+  app.on('web-contents-created', (_e, contents) => {
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+      return { action: 'deny' }
+    })
+    contents.on('will-navigate', (event, url) => {
+      event.preventDefault()
+      if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+    })
+    contents.on('will-attach-webview', (event) => event.preventDefault())
+  })
+}
+
 // Log unexpected errors instead of crashing: the timer and pet keep running.
 process.on('uncaughtException', (err) => console.error('[main] uncaught error:', err))
 process.on('unhandledRejection', (reason) => console.error('[main] unhandled rejection:', reason))
+
+lockDownWebContents()
 
 void app.whenReady().then(() => {
   registerCoreIpc()
