@@ -4,10 +4,10 @@ import { timeAgo, useNotion } from './useNotion'
 import './notion.css'
 
 /** Connect Notion in one click; once connected, what was found and Sync / Disconnect. */
-export function NotionCard({ compact = false }: { compact?: boolean }) {
+export function NotionCard({ compact = false, hideWhenConnected = false }: { compact?: boolean; hideWhenConnected?: boolean }) {
   const status = useNotion()
   const [confirm, setConfirm] = useState(false)
-  if (!status) return null
+  if (!status || (hideWhenConnected && status.connected && !status.error)) return null
 
   const invoke = (channel: IpcChannel) => void window.studypaw.invoke(channel)
 

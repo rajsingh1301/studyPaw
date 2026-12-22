@@ -1,0 +1,21 @@
+.agenda { max-width: 720px; margin: 0 0 20px; }
+.agenda h3 { margin: 0 0 4px; }
+.agenda-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.agenda-head p { margin: 2px 0; }
+.agenda-message { font-style: italic; }
+.agenda-total { font-size: 13px; }
+.agenda-list { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 8px; counter-reset: agenda; }
+.agenda-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); counter-increment: agenda; }
+.agenda-item::before { content: counter(agenda); font-weight: 700; color: var(--accent); min-width: 1.2em; }
+.agenda-item.current { background: #fff3e6; border-color: #f0d9bd; }
+.agenda-item.done .agenda-title, .agenda-item.done .agenda-why { text-decoration: line-through; color: var(--ink-3); }
+.agenda-main { flex: 1; min-width: 0; }
+.agenda-title { font-weight: 600; }
+.agenda-sessions { font-size: 12px; font-weight: 500; color: var(--ink-2); margin-left: 8px; }
+.agenda-why { font-size: 14px; color: var(--ink-2); margin: 2px 0 6px; }
+.agenda-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+.chip.stay { background: var(--good-soft); color: var(--good); }
+.chip.avoid { background: var(--bad-soft); color: var(--bad); }
+.agenda-badge { font-size: 13px; color: var(--good); white-space: nowrap; }
+.agenda-head .link-btn { white-space: nowrap; }
