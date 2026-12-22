@@ -18,6 +18,8 @@ export interface BusEvents {
   'timer:phaseChanged': { from: TimerState['phase']; to: TimerState['phase']; sessionId: string }
   'detection:window': WindowInfo
   'detection:classified': ClassifiedWindow
+  /** Screen position of the active window (not StudyPaw's own), so the pet can follow it to another screen. */
+  'detection:bounds': { x: number; y: number; width: number; height: number }
   'distraction:started': DistractionEvent
   'distraction:ended': DistractionEvent
   'pet:mood': PetMood

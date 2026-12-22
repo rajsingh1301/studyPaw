@@ -155,7 +155,10 @@ async function poll(): Promise<void> {
     if (!result) return
     const win: WindowInfo = { app: result.owner.name, title: result.title, timestamp: Date.now() }
     const own = result.owner.processId === process.pid
-    if (!own) lastExternal = win
+    if (!own) {
+      lastExternal = win
+      if (result.bounds) bus.emit('detection:bounds', result.bounds)
+    }
     const classified = classify(win, own)
 
     bus.emit('detection:window', win)

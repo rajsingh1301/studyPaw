@@ -1,8 +1,9 @@
-import { BrowserWindow, ipcMain, screen } from 'electron'
+import { BrowserWindow, ipcMain } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
 import type { QuizQuestion, QuizResult, QuizState } from '@shared/types'
 import { grade, quiz } from '../ai/client'
+import { petDisplay } from '../display'
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
 import { getCurrentTask } from '../tasks'
@@ -33,7 +34,8 @@ function openWindow(): void {
     win.focus()
     return
   }
-  const { workArea } = screen.getPrimaryDisplay()
+  // Same screen as the pet.
+  const { workArea } = petDisplay()
   const pet = getSettings().pet
   const margin = 16
   const left = pet.corner.endsWith('Left')

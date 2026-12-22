@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { SettingsPatch } from '@shared/settings'
 import type { Accessory, PetMood } from '@shared/types'
+import { followWindow, petDisplay } from './display'
 import { bus } from './eventBus'
 import { loadEntry, preloadPath } from './windows'
 import { getSettings, setSettings } from './settings/store'
@@ -45,7 +46,7 @@ function layoutOverlay(): void {
   const { corner, size, visible, alwaysShow } = getSettings().pet
   // The pet hides while the timer is idle, unless "always show" is on.
   const show = visible && (alwaysShow || getTimerState().phase !== 'idle')
-  const { workArea } = screen.getPrimaryDisplay()
+  const { workArea } = petDisplay()
   const margin = 16
   const x = corner.endsWith('Left') ? workArea.x + margin : workArea.x + workArea.width - size - margin
   const y = corner.startsWith('top') ? workArea.y + margin : workArea.y + workArea.height - size - margin
@@ -100,6 +101,11 @@ function registerCoreIpc(): void {
   bus.on('settings:changed', (s) => broadcast(IPC.settings.changed, s))
   bus.on('settings:changed', () => layoutOverlay())
   bus.on('timer:phaseChanged', () => layoutOverlay())
+  // Follow the user to another screen, and re-place when screens are added, removed or resized.
+  bus.on('detection:bounds', (b) => followWindow(b) && layoutOverlay())
+  screen.on('display-added', () => layoutOverlay())
+  screen.on('display-removed', () => layoutOverlay())
+  screen.on('display-metrics-changed', () => layoutOverlay())
   bus.on('timer:state', (s) => broadcast(IPC.timer.state, s))
   bus.on('pet:mood', (m) => broadcast(IPC.pet.setMood, m))
 
