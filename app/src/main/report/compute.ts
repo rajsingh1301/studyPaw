@@ -8,6 +8,7 @@ import type {
   WeeklyReport,
   WindowInfo
 } from '@shared/types'
+import { addDays, localDate } from '../util/date'
 
 // Pure report calculations (no Electron), so they're easy to test.
 
@@ -71,17 +72,6 @@ export function quizScore(results: QuizResult[]): QuizScore {
     answered: answered.length,
     skipped: results.length - answered.length
   }
-}
-
-/** Local calendar date YYYY-MM-DD. */
-export function localDate(ms: number): string {
-  const d = new Date(ms)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function addDays(date: string, n: number): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return localDate(new Date(y!, m! - 1, d! + n).getTime())
 }
 
 export const focusedMinutes = (s: SessionSummary) => Math.max(0, s.studyMs - s.distractedMs) / 60_000

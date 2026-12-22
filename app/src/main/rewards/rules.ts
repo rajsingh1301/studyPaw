@@ -1,4 +1,5 @@
 import type { Accessory, RewardsState } from '@shared/types'
+import { addDays, localDate } from '../util/date'
 
 // Reward rules (pure, no Electron).
 //   XP:      1 per focused minute, +5 for a full session, +10 per correct quiz answer
@@ -39,16 +40,7 @@ export interface StoredRewards {
 
 export const EMPTY: StoredRewards = { xp: 0, streakDays: 0, equipped: [], quizAwarded: [] }
 
-/** Local calendar date YYYY-MM-DD. */
-export function localDate(ms: number): string {
-  const d = new Date(ms)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function dayBefore(date: string): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return localDate(new Date(y!, m! - 1, d! - 1).getTime())
-}
+const dayBefore = (date: string) => addDays(date, -1)
 
 /** Streak as of today: kept through yesterday (you can still study today), broken after that. */
 export function currentStreak(s: StoredRewards, now = Date.now()): number {
