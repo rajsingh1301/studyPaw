@@ -1,8 +1,10 @@
 # 🐾 StudyPaw
 
-**A desktop study buddy that keeps you focused and checks you actually learned something.**
+**A desktop study buddy that turns every study break into retrieval practice, and keeps you focused in between.**
 
-A small cartoon pup sits in the corner of your screen while you study. Open Instagram mid-session and it gets suspicious, then frowns, growls and finally barks. Go back to your notes and it calms down. At every break it asks you one or two questions about what you just studied, so the break becomes retrieval practice instead of doom-scrolling.
+Students spend most of their study time re-reading and highlighting, which *feels* like learning but tests nothing; then they "rest" by scrolling. StudyPaw puts a small cartoon pup in the corner of your screen. While you study, it watches: open Instagram and it gets suspicious, frowns, growls and finally barks. At every break it asks one or two questions about what you just studied, asks **how sure you are** before you answer, explains what you got wrong, and brings your weakest topics back at later breaks until you've mastered them.
+
+**Download:** see the latest [Release](https://github.com/rajsingh1301/studyPaw/releases/latest) (macOS Apple Silicon `.dmg`, Windows `.exe`). Hackathon write-up: [docs/WRITEUP.md](docs/WRITEUP.md).
 
 Windows first, macOS supported. Electron + React + TypeScript app with a small Vercel backend for the AI.
 
@@ -18,14 +20,32 @@ Windows first, macOS supported. Electron + React + TypeScript app with a small V
 | **Session report** | **Tasks** |
 | ![Session report: focus score, distraction timeline, top sites, work done](docs/screenshots/report.png) | ![Tasks with AI "Plan" button](docs/screenshots/tasks.png) |
 
+| **Break quiz: a confident mistake** | |
+|---|---|
+| <img src="docs/screenshots/quiz-feedback.png" width="300" alt="Break quiz feedback: the student said Certain but was wrong; the pup explains the answer and saves the topic for review"> | The student said they were **certain**, and were wrong. The pup explains the right answer, points out that a confident mistake is the most useful one to fix, and saves the topic so it comes back as a 🔁 review question at a later break. |
+
 <sub>Screenshots use sample data.</sub>
 
 ## Why it helps you learn
 
-- **Focus you can see.** The pup reacts within seconds, which is a gentler nudge than a site blocker and harder to ignore than a timer.
-- **Retrieval practice at every break.** Questions are generated from your current task and notes and test understanding and application, not trivia. Wrong answers get a short explanation, and missed topics are saved as *weak topics*.
-- **Planning that fits a Pomodoro.** The AI splits a big task ("Revise dynamic programming") into chunks of 1–N study sessions, each with a concrete goal.
-- **Honest feedback.** A focus score per session, a distraction timeline, your top distracting sites, and a weekly view.
+StudyPaw is built on a few of the best-supported findings in learning science:
+
+- **Retrieval practice (the testing effect).** Trying to recall something strengthens memory far more than re-reading it (Roediger & Karpicke, 2006). Every break asks 1–2 questions written from *your* current task and notes, testing understanding and application (why/how, apply it to a new example), not word-for-word recall. Wrong answers get a short explanation.
+- **Spaced review.** Reviewing material again after a gap beats cramming it once (Cepeda et al., 2006). Topics you miss become *weak topics*; the most-missed ones come back as a 🔁 review question in later breaks, and each right answer counts a topic down until it's gone.
+- **Confidence and the hypercorrection effect.** Before answering you say how sure you are. Errors made with high confidence, once corrected, are remembered especially well (Butterfield & Metcalfe, 2001), so a confident mistake counts double and returns first. The report shows "sure & right", "sure & wrong" and "lucky guesses": going *beyond the right answer* to whether you know what you know.
+- **Focus you can see.** Attention is the gate to all of the above. The pup reacts within seconds: a gentler nudge than a site blocker, harder to ignore than a timer, and it only watches during study, never during breaks.
+- **Planning that fits a Pomodoro.** The AI splits a big task ("Revise dynamic programming") into session-sized chunks with a concrete goal each, which you tick off as you go.
+
+Practice testing and distributed practice are the two techniques rated "high utility" in Dunlosky et al.'s (2013) review of ten common study techniques; re-reading and highlighting were rated "low".
+
+<details><summary>References</summary>
+
+- Roediger, H. L., & Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. *Psychological Science, 17*(3), 249–255.
+- Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., & Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. *Psychological Bulletin, 132*(3), 354–380.
+- Butterfield, B., & Metcalfe, J. (2001). Errors committed with high confidence are hypercorrected. *Journal of Experimental Psychology: Learning, Memory, and Cognition, 27*(6), 1491–1494.
+- Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving students' learning with effective learning techniques. *Psychological Science in the Public Interest, 14*(1), 4–58.
+
+</details>
 
 ## Features
 
@@ -36,7 +56,7 @@ Windows first, macOS supported. Electron + React + TypeScript app with a small V
 5. **"This is for study":** a button on Home and in the tray calms the pup, allows that window for the rest of the session, and logs the override in your report.
 6. **Tasks:** a local task list with a current task and a session goal. Notion comes later through a `TaskSource` interface.
 7. **AI planner:** splits a task into Pomodoro-sized chunks with estimates.
-8. **Break quiz:** 1–2 questions per break (multiple choice or short answer, which the AI grades), explanations for wrong answers, and saved weak topics.
+8. **Break quiz:** 1–2 questions per break (multiple choice or short answer, which the AI grades), a "how sure?" rating before each answer, explanations for wrong answers, weak topics saved and brought back as review questions until mastered.
 9. **Reports:** a session report and a weekly view with focus score, timeline, top sites, overrides, tasks done, quiz results and streak. Charts have a table view.
 10. **Streaks and rewards:** XP for focused minutes, full sessions and correct answers. Levels unlock a hat, scarf, glasses and bowtie. The streak counts days with at least one full study session.
 
@@ -108,8 +128,9 @@ The installers are unsigned:
    - Open Instagram or Netflix: it goes suspicious, frowns, growls, then **WOOF!** at 20 s.
    - Go back to your notes and watch it calm down.
    - Open a YouTube lecture and show the AI marks it as study. If it doesn't, press **This is for study**.
-4. **Break quiz (50 s):** when the study minute ends, the pup sleeps and the quiz pops up with a question about dynamic programming. Answer one wrong to show the explanation and the new weak topic.
-5. **Report (20 s):** show the focus score, the distraction timeline with the Instagram visit, and the weekly view with the streak.
+4. **Break quiz (50 s), the heart of it:** when the study minute ends, the pup sleeps and the quiz pops up with a question about dynamic programming. Pick **Certain**, then answer wrong on purpose: show the explanation, the "you were sure" note and the weak topic it saved (counted double). Say why: a confident mistake, once corrected, sticks best.
+5. **The loop closes (20 s):** start another short session and skip to the break: the second question is a 🔁 **Review** of the topic you missed. Answer it right and the topic counts down.
+6. **Report (20 s):** focus score, the distraction timeline with the Instagram visit, the **Confidence** tile (sure & right / sure & wrong / lucky guesses), weak topics, and the weekly view with the streak.
 
 ## How it's built
 
