@@ -4,7 +4,7 @@ import type { Accessory, RewardsState } from '@shared/types'
 import { cheerPet } from '../escalation'
 import { bus } from '../eventBus'
 import { listResults } from '../quiz/store'
-import { isTestMode } from '../timer'
+import { isTestMode, savedTimer } from '../timer'
 import { dataPath, readJson, writeJson } from '../storage/jsonFile'
 import {
   addXp,
@@ -47,6 +47,40 @@ let inBreakFor: string | null = null
 const testSessions = new Set<string>()
 
 const file = () => dataPath('rewards.json')
+
+// The session in progress survives a quit or crash (the timer restores it paused).
+const activeFile = () => dataPath('rewards-active.json')
+const PERSIST_EVERY_MS = 10_000
+let lastPersist = 0
+
+function persist(): void {
+  const now = Date.now()
+  lastPersist = now
+  const session = active
+    ? {
+        ...active,
+        studyMs: active.studyMs + (active.runningSince != null ? now - active.runningSince : 0),
+        runningSince: null,
+        // Infinity doesn't survive JSON.
+        lastRemainingMs: Number.isFinite(active.lastRemainingMs) ? active.lastRemainingMs : null
+      }
+    : null
+  writeJson(activeFile(), { session, inBreakFor, testSessions: [...testSessions] })
+}
+
+function restoreSession(): void {
+  const timer = savedTimer()
+  const raw = readJson(activeFile()) as
+    | { session?: (Omit<ActiveSession, 'lastRemainingMs'> & { lastRemainingMs: number | null }) | null; inBreakFor?: string | null; testSessions?: string[] }
+    | undefined
+  if (!timer || !raw) return
+  for (const id of raw.testSessions ?? []) testSessions.add(id)
+  if (timer.phase === 'study' && raw.session?.id === timer.sessionId) {
+    active = { ...raw.session, runningSince: null, lastRemainingMs: raw.session.lastRemainingMs ?? Infinity }
+  } else if (timer.phase !== 'study' && raw.inBreakFor === timer.sessionId) {
+    inBreakFor = timer.sessionId
+  }
+}
 
 function load(): StoredRewards {
   const raw = readJson(file()) as Partial<StoredRewards> | undefined
@@ -118,9 +152,13 @@ function scoreQuiz(sessionId: string): void {
 
 export function initRewards(): void {
   stored = load()
+  restoreSession()
 
   bus.on('timer:state', (s) => {
-    if (active && s.phase === 'study') active.lastRemainingMs = s.remainingMs
+    if (active && s.phase === 'study') {
+      active.lastRemainingMs = s.remainingMs
+      if (Date.now() - lastPersist >= PERSIST_EVERY_MS) persist()
+    }
   })
 
   bus.on('timer:phaseChanged', ({ from, to, sessionId }) => {
@@ -154,6 +192,9 @@ export function initRewards(): void {
       setTimeout(() => scoreQuiz(id), 0)
     }
   })
+
+  // After the handler above has updated the session (listeners run in the order they were added).
+  bus.on('timer:phaseChanged', persist)
 
   bus.on('distraction:ended', (e) => {
     if (active && e.sessionId === active.id && !e.overridden && e.endedAt) active.distractedMs += e.endedAt - e.startedAt
