@@ -26,6 +26,8 @@ interface ActiveSession {
   taskTitle?: string
   goalTitle?: string
   completed: Map<string, string>
+  /** Plan chunks ticked off, by chunk id. */
+  chunks: Map<string, string>
   test: boolean
 }
 
@@ -44,7 +46,7 @@ function send(channel: string, payload: unknown): void {
 
 function startSession(id: string): void {
   const now = Date.now()
-  const session: ActiveSession = { id, startedAt: now, studyMs: 0, runningSince: now, completed: new Map(), test: isTestMode() }
+  const session: ActiveSession = { id, startedAt: now, studyMs: 0, runningSince: now, completed: new Map(), chunks: new Map(), test: isTestMode() }
   active = session
   void getCurrentTask().then((current) => {
     if (!current) return
@@ -82,6 +84,7 @@ function finishSession(endedAt: number): void {
       overrides: listOverrides({ sessionId: session.id }).length,
       tasksCompleted: [...session.completed.keys()],
       completedTaskTitles: [...session.completed.values()],
+      completedChunkTitles: [...session.chunks.values()],
       ...(session.taskTitle ? { taskTitle: session.taskTitle } : {}),
       ...(session.goalTitle ? { goalTitle: session.goalTitle } : {}),
       quizResults: listResults({ sessionId: session.id }),
@@ -117,6 +120,18 @@ function creditTask(id: string, title: string): void {
         completedTaskTitles: [...saved.completedTaskTitles, title]
       })
     }
+  }
+}
+
+/** A plan chunk was ticked (or un-ticked): credit it like a finished task. */
+function creditChunk(chunkId: string, title: string, done: boolean): void {
+  if (active) {
+    if (done) active.chunks.set(chunkId, title)
+    else active.chunks.delete(chunkId)
+  } else if (inBreakFor && done) {
+    const saved = getSession(inBreakFor)
+    const titles = saved?.completedChunkTitles ?? []
+    if (saved && !titles.includes(title)) refresh(inBreakFor, { completedChunkTitles: [...titles, title] })
   }
 }
 
@@ -157,6 +172,8 @@ export function initReport(): void {
       setTimeout(() => refresh(id), 0)
     }
   })
+
+  bus.on('tasks:chunkDone', ({ chunkId, title, done }) => creditChunk(chunkId, title, done))
 
   bus.on('rewards:sessionXp', ({ sessionId, xp }) => {
     const saved = getSession(sessionId)

@@ -76,14 +76,17 @@ export function SessionView({ version }: { version: number }) {
           ) : (
             <p className="muted">No current task was set.</p>
           )}
-          {s.completedTaskTitles.length > 0 ? (
+          {s.completedTaskTitles.length > 0 || s.completedChunkTitles?.length ? (
             <ul className="rp-list">
               {s.completedTaskTitles.map((t) => (
                 <li key={t}>✅ {t}</li>
               ))}
+              {s.completedChunkTitles?.map((t) => (
+                <li key={`chunk-${t}`}>☑️ {t} <span className="muted">· chunk</span></li>
+              ))}
             </ul>
           ) : (
-            <p className="muted">No tasks marked done.</p>
+            <p className="muted">No tasks or plan chunks marked done.</p>
           )}
         </Panel>
         <Panel title="Weak topics">

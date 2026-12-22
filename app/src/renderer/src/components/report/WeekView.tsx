@@ -28,7 +28,7 @@ export function WeekView({ version }: { version: number }) {
         <Tile
           label="Quiz"
           value={week.quiz.answered ? `${week.quiz.correct}/${week.quiz.answered}` : '—'}
-          sub={`${week.tasksCompleted} task${week.tasksCompleted === 1 ? '' : 's'} done`}
+          sub={`${week.tasksCompleted} task${week.tasksCompleted === 1 ? '' : 's'}, ${week.chunksCompleted} chunk${week.chunksCompleted === 1 ? '' : 's'} done`}
         />
       </div>
 

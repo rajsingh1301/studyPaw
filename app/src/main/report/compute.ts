@@ -105,6 +105,7 @@ export function weekly(sessions: SessionSummary[], streakDays: number, now = Dat
     topSites: topSites(inWeek.flatMap((s) => s.distractions), 5, now),
     overrides: inWeek.reduce((sum, s) => sum + s.overrides, 0),
     quiz: quizScore(inWeek.flatMap((s) => s.quizResults)),
-    tasksCompleted: inWeek.reduce((sum, s) => sum + s.tasksCompleted.length, 0)
+    tasksCompleted: inWeek.reduce((sum, s) => sum + s.tasksCompleted.length, 0),
+    chunksCompleted: inWeek.reduce((sum, s) => sum + (s.completedChunkTitles?.length ?? 0), 0)
   }
 }

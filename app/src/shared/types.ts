@@ -222,6 +222,8 @@ export interface SessionSummary {
   tasksCompleted: string[]
   /** Titles of those tasks, kept in case a task is later deleted. */
   completedTaskTitles: string[]
+  /** Plan chunks ticked off during the session or its break (missing in older sessions). */
+  completedChunkTitles?: string[]
   /** Current task and session goal (plan chunk) when the session started. */
   taskTitle?: string
   goalTitle?: string
@@ -275,6 +277,7 @@ export interface WeeklyReport {
   overrides: number
   quiz: QuizScore
   tasksCompleted: number
+  chunksCompleted: number
 }
 
 // ---------- Rewards ----------
