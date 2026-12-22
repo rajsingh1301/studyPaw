@@ -54,8 +54,8 @@ Practice testing and distributed practice are the two techniques rated "high uti
 3. **Distraction detection:** the active window title is read once a second and checked against an allowlist and a blocklist. Ambiguous sites (YouTube, Reddit) and unknown windows are classified by AI from the title alone, and each title is asked about only once per session.
 4. **Escalation:** during study the pup goes suspicious (5 s), frowning (10 s), growling (15 s), then barks (20 s) and keeps barking every 10 s. It calms down step by step when you return. Every timing is adjustable.
 5. **"This is for study":** a button on Home and in the tray calms the pup, allows that window for the rest of the session, and logs the override in your report.
-6. **Tasks:** a local task list with a current task and a session goal. Notion comes later through a `TaskSource` interface.
-7. **AI planner:** splits a task into Pomodoro-sized chunks with estimates.
+6. **Tasks, and Notion in one click:** a local task list with a current task and a session goal. **Connect Notion** opens Notion's own consent page; pick your task databases or pages with to-do checkboxes, and they appear in StudyPaw (synced every 10 minutes). Ticking one done in StudyPaw ticks it in Notion. Setup for whoever runs the backend: [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md).
+7. **AI planner and "Plan my day":** splits a task into Pomodoro-sized chunks to tick off, and plans the day across *all* open tasks (Notion too): what to do first, how many sessions each, and for every task **where to stay on screen and what to avoid**. When a session starts the pup says it in a speech bubble ("✅ Stay on: LeetCode, VS Code · 🚫 Avoid: Instagram"), detection treats those places as focus or distraction for that task, and when it barks it reminds you where to go back to.
 8. **Break quiz:** 1–2 questions per break (multiple choice or short answer, which the AI grades), a "how sure?" rating before each answer, explanations for wrong answers, weak topics saved and brought back as review questions until mastered.
 9. **Reports:** a session report and a weekly view with focus score, timeline, top sites, overrides, tasks done, quiz results and streak. Charts have a table view.
 10. **Streaks and rewards:** XP for focused minutes, full sessions and correct answers. Levels unlock a hat, scarf, glasses and bowtie. The streak counts days with at least one full study session.
@@ -71,7 +71,9 @@ Also included:
 
 - **No screenshots, no browsing history, no URLs.** Only the active window's title and app name are read, and only during study.
 - **Only window titles and task text ever leave your computer.** They go to the StudyPaw backend, which forwards them to the free tiers of Groq and Google Gemini to classify a title, plan a task or write a quiz. Free tiers may use this data to improve their services, so don't put anything private in task notes.
+- **Notion (optional):** StudyPaw sees only the pages you pick on Notion's consent page, reads task titles, status, due dates and page text, and writes nothing but the done checkbox/status. The token is stored encrypted with your OS keychain; **Disconnect** deletes it and all Notion tasks from your computer.
 - Everything else stays on your computer as JSON files in the app's data folder: sessions, distractions, quiz results, XP and tasks.
+- Full policy: [docs/PRIVACY.md](docs/PRIVACY.md).
 - **No secrets in the app.** The AI keys live only in the backend's environment variables. The app sends an `X-App-Key` header.
 
 ## Getting started
