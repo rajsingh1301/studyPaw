@@ -27,7 +27,7 @@ function createMainWindow(): void {
     minHeight: 560,
     title: 'StudyPaw',
     show: false,
-    webPreferences: { preload: preloadPath, sandbox: false, contextIsolation: true }
+    webPreferences: { preload: preloadPath, sandbox: true, contextIsolation: true }
   })
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => {
@@ -70,7 +70,7 @@ function createOverlayWindow(): void {
     alwaysOnTop: true,
     webPreferences: {
       preload: preloadPath,
-      sandbox: false,
+      sandbox: true,
       contextIsolation: true,
       // The pet must be able to bark without a click first.
       autoplayPolicy: 'no-user-gesture-required'

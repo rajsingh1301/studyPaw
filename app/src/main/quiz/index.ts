@@ -59,7 +59,7 @@ function openWindow(): void {
     alwaysOnTop: true,
     hasShadow: false,
     title: 'StudyPaw quiz',
-    webPreferences: { preload: preloadPath, sandbox: false, contextIsolation: true }
+    webPreferences: { preload: preloadPath, sandbox: true, contextIsolation: true }
   })
   win.setAlwaysOnTop(true, 'floating')
   win.once('ready-to-show', () => {

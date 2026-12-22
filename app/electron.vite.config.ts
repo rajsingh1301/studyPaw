@@ -13,7 +13,11 @@ export default defineConfig({
     }
   },
   preload: {
-    resolve: { alias: shared }
+    resolve: { alias: shared },
+    build: {
+      // Sandboxed preloads must be CommonJS (the package is "type": "module", hence .cjs).
+      rollupOptions: { output: { format: 'cjs', entryFileNames: '[name].cjs' } }
+    }
   },
   renderer: {
     // Three windows: the main app (src/renderer), the pet overlay (src/overlay) and the break quiz popup (src/quiz)
