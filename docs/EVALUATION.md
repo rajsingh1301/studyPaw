@@ -12,6 +12,10 @@ All on an Apple Silicon Mac, December 2026.
 | Backend API | Endpoint suite against a mock model (`backend/scripts/test-endpoints.mjs`) | 10/10 pass |
 | Weak-topic review | Live production call with `reviewTopics: ["Big-O notation"]` and dynamic-programming notes | Q1 on dynamic programming, Q2 a review question on Big-O notation |
 | Confidence | Break quiz in the app: answered wrong after choosing **Certain** | "You were sure" note shown; topic saved with 2 misses; report shows 1 "sure & wrong" |
+| Notion connect | Full flow in the app against a fake Notion (OAuth + API) and the backend: consent → loopback callback → token exchange → sync | Connected; 5 tasks from a status database, a checkbox database and to-dos on a page (including inside a toggle); a notes database without done/status correctly ignored |
+| Notion write-back and tokens | Ticked tasks of each kind; expired the access token; restarted the app; checked the token file | Status, checkbox and to-do updated in Notion; token refreshed automatically and sync continued; connection survived restart; token stored encrypted (no plain text on disk) |
+| Plan my day | Live production call with four real-looking tasks | Ordered by due date (tomorrow's problem set first, then the in-progress topic); sensible "stay on" (LeetCode, VS Code, PDF) and "avoid" (Instagram, Reddit) lists |
+| Focus guide in detection | Same windows classified with and without the task's guide | LeetCode tab: unknown → focus; Discord: unknown → distraction; lecture slides PDF: unknown → focus; YouTube lecture still left to the AI |
 | Crash safety | Started a session, force-killed the app, relaunched | Came back paused in the same session; study time before and after the crash both counted |
 | Daily caps | Backend with `DAILY_LIMIT_PER_IP=3`; then with a fake Redis and with Redis down | 4th request refused with `daily_limit`; counts shared through Redis; falls back to memory when Redis is unreachable |
 | CPU use | `top`, all StudyPaw processes, 8 s average, Home and pet visible, before vs after the animation fixes | Idle **64 % → 8 %**, studying **43 % → 10 %** |
