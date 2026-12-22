@@ -4,10 +4,13 @@ import type { Settings } from '@shared/settings'
 import type { Accessory, PetMood } from '@shared/types'
 import { Dog } from './Dog'
 import { playBark } from './bark'
+import { useLowFpsAnimations } from './useLowFpsAnimations'
 import './dog.css'
 import './overlay.css'
 
 const BARK_INTERVAL_MS = 2000
+/** Moods with only slow, ambient motion: drawn at a low frame rate to save CPU. */
+const CALM_MOODS: ReadonlySet<PetMood> = new Set(['idle', 'watching', 'sleeping'])
 
 export function Overlay() {
   const [mood, setMood] = useState<PetMood>('idle')
@@ -23,6 +26,8 @@ export function Overlay() {
     ]
     return () => offs.forEach((off) => off())
   }, [])
+
+  useLowFpsAnimations(CALM_MOODS.has(mood))
 
   const barking = mood === 'barking'
   const visualOnly = pet?.visualOnly ?? false
