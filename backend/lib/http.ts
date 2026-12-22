@@ -5,6 +5,17 @@ import { checkRateLimit, clientIp } from './rateLimit.js'
 
 const MAX_BODY_BYTES = 32 * 1024
 
+/** An error with its own HTTP status and friendly message (anything that isn't an AI error). */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string
+  ) {
+    super(message)
+  }
+}
+
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -55,6 +66,7 @@ export function postEndpoint<S extends z.ZodType>(
     try {
       return json(await run(parsed.data))
     } catch (err) {
+      if (err instanceof HttpError) return error(err.status, err.code, err.message)
       if (err instanceof AiRateLimitError) {
         const retry = err.retryAfterSeconds ?? 30
         // A wait of hours means a quota or credit is used up, not a short spike.

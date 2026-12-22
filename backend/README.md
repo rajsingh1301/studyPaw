@@ -42,6 +42,8 @@ Errors always look like `{ "error": { "code", "message", ... } }`:
 | `GEMINI_API_KEY` | one of these two | Free key from https://aistudio.google.com/apikey. Secret. |
 | `AI_MODELS` | no | Custom order, e.g. `groq:openai/gpt-oss-120b,google:gemini-3.5-flash-lite`. |
 | `AI_TIMEOUT_MS` | no | Longest wait for one model before trying the next (default 20000). |
+| `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET` | for Notion | OAuth client of the Notion public integration. Without them "Connect Notion" shows "not set up yet". |
+| `NOTION_REDIRECT_URI` | no | Defaults to `<backend origin>/api/notion/callback`; must match the integration's redirect URI exactly. |
 | `RATE_LIMIT_PER_MINUTE` | no | Requests per IP per minute. Default `30`. |
 | `DAILY_LIMIT_PER_IP` | no | Requests per IP per UTC day. Default `300`. |
 | `DAILY_LIMIT_TOTAL` | no | Requests for the whole backend per UTC day, to stay inside the free AI tiers. Default `5000`. |

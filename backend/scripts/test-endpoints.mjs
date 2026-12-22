@@ -63,9 +63,16 @@ ok('grade accepts a correct answer', r.status === 200 && r.json.correct === true
 r = await call('/api/ai/grade', { question, expectedAnswer, userAnswer: 'because leaves are full of water' })
 ok('grade rejects a wrong answer', r.status === 200 && r.json.correct === false && r.json.explanation, show(r.json))
 
-// --- notion placeholder ---
+// --- notion ---
 r = await call('/api/notion/callback', undefined, { method: 'GET', key: null })
-ok('notion callback placeholder (501)', r.status === 501, show(r.json))
+ok('notion callback without a valid state is refused (400)', r.status === 400, show(r.json))
+{
+  const res = await fetch(`${BASE_URL}/api/notion/callback?code=abc&state=${encodeURIComponent('51234.' + 'x'.repeat(20))}`, { redirect: 'manual' })
+  const loc = res.headers.get('location') ?? ''
+  ok('notion callback only forwards to the app on 127.0.0.1', res.status === 302 && loc.startsWith('http://127.0.0.1:51234/notion/callback?') && loc.includes('code=abc'), loc)
+}
+r = await call('/api/notion/token', { nope: 1 })
+ok('notion token rejects a body without code or refreshToken (400)', r.status === 400, show(r.json))
 
 // --- optional: rate limit ---
 if (process.env.CHECK_RATE_LIMIT) {

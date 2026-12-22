@@ -71,3 +71,7 @@ export const GradeOutput = z.object({
   correct: z.boolean(),
   explanation: text(800).min(1).describe('Feedback for the student; explain the right answer if they were wrong')
 })
+
+// ---------- /api/notion/token ----------
+export const NotionTokenRequest = z.object({ code: z.string().trim().min(1).max(512) })
+export const NotionRefreshRequest = z.object({ refreshToken: z.string().trim().min(1).max(2048) })

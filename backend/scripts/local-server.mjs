@@ -66,7 +66,9 @@ const routes = {
   '/api/ai/classify': 'api/ai/classify.js',
   '/api/ai/quiz': 'api/ai/quiz.js',
   '/api/ai/grade': 'api/ai/grade.js',
-  '/api/notion/callback': 'api/notion/callback.js'
+  '/api/notion/login': 'api/notion/login.js',
+  '/api/notion/callback': 'api/notion/callback.js',
+  '/api/notion/token': 'api/notion/token.js'
 }
 
 createServer(async (req, res) => {

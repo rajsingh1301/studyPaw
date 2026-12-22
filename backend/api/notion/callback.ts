@@ -1,9 +1,15 @@
-// Placeholder: Notion OAuth callback (Notion connector comes later via the
-// app's TaskSource interface). Will exchange ?code= for a token using
-// NOTION_CLIENT_ID / NOTION_CLIENT_SECRET env vars, which stay on the server.
-export function GET(): Response {
-  return new Response(JSON.stringify({ error: { code: 'not_implemented', message: 'Notion connection is coming soon.' } }), {
-    status: 501,
-    headers: { 'content-type': 'application/json' }
-  })
+import { page, unpackState } from '../../lib/notion.js'
+
+// GET /api/notion/callback?code=&state= (from Notion) -> the app on 127.0.0.1:<port>.
+// Only ever redirects to loopback, on the port the app put in the state.
+export function GET(request: Request): Response {
+  const url = new URL(request.url)
+  const target = unpackState(url.searchParams.get('state'))
+  if (!target) return page('Something went wrong', 'Please start “Connect Notion” again from StudyPaw.', 400)
+  const back = new URL(`http://127.0.0.1:${target.port}/notion/callback`)
+  back.searchParams.set('state', target.state)
+  const code = url.searchParams.get('code')
+  if (code) back.searchParams.set('code', code)
+  else back.searchParams.set('error', url.searchParams.get('error') ?? 'access_denied')
+  return Response.redirect(back.toString(), 302)
 }
