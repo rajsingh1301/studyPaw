@@ -1,7 +1,7 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
-import type { QuizQuestion, QuizResult, QuizState } from '@shared/types'
+import type { Confidence, QuizQuestion, QuizResult, QuizState } from '@shared/types'
 import { grade, quiz } from '../ai/client'
 import { petDisplay } from '../display'
 import { bus } from '../eventBus'
@@ -21,6 +21,10 @@ let state: QuizState | null = null
 let content = ''
 /** Answer waiting for a self-grade when the AI grader was unreachable. */
 let pendingAnswer: string | null = null
+let pendingConfidence: Confidence | undefined
+
+const CONFIDENCES: readonly Confidence[] = ['guess', 'fairlySure', 'certain']
+const asConfidence = (v: unknown): Confidence | undefined => (CONFIDENCES.includes(v as Confidence) ? (v as Confidence) : undefined)
 let win: BrowserWindow | null = null
 
 const WIDTH = 360
@@ -144,7 +148,11 @@ function currentQuestion(id?: string): QuizQuestion | undefined {
   return q && (!id || q.id === id) ? q : undefined
 }
 
-function record(q: QuizQuestion, fields: Pick<QuizResult, 'answer' | 'correct' | 'skipped' | 'gradedBy' | 'explanation'>): void {
+function record(
+  q: QuizQuestion,
+  fields: Pick<QuizResult, 'answer' | 'correct' | 'skipped' | 'gradedBy' | 'explanation'>,
+  confidence?: Confidence
+): void {
   if (!state) return
   const result: QuizResult = {
     questionId: q.id,
@@ -152,7 +160,8 @@ function record(q: QuizQuestion, fields: Pick<QuizResult, 'answer' | 'correct' |
     topic: q.topic,
     question: q.question,
     answeredAt: Date.now(),
-    ...fields
+    ...fields,
+    ...(confidence ? { confidence } : {})
   }
   saveResult(result)
   if (!result.correct && !result.skipped) addWeakTopic(q.topic)
@@ -160,13 +169,13 @@ function record(q: QuizQuestion, fields: Pick<QuizResult, 'answer' | 'correct' |
   state = { ...state, results: [...state.results, result] }
 }
 
-async function answer(id: string, given: number | string): Promise<void> {
+async function answer(id: string, given: number | string, confidence?: Confidence): Promise<void> {
   const q = currentQuestion(id)
   if (!q || state?.step !== 'question') return
 
   if (q.type === 'multipleChoice') {
     const correct = given === q.correctIndex
-    record(q, { answer: given, correct, skipped: false, gradedBy: 'local', explanation: q.explanation })
+    record(q, { answer: given, correct, skipped: false, gradedBy: 'local', explanation: q.explanation }, confidence)
     return set({ step: 'feedback' })
   }
 
@@ -175,19 +184,21 @@ async function answer(id: string, given: number | string): Promise<void> {
   const res = await grade({ question: q.question, expectedAnswer: q.answer, userAnswer: text })
   if (!state || currentQuestion(id) !== q) return
   if (res.ok) {
-    record(q, { answer: text, correct: res.data.correct, skipped: false, gradedBy: 'ai', explanation: res.data.explanation })
+    record(q, { answer: text, correct: res.data.correct, skipped: false, gradedBy: 'ai', explanation: res.data.explanation }, confidence)
     return set({ step: 'feedback' })
   }
   // Grader unreachable: show the model answer and let the user mark themselves.
   pendingAnswer = text
+  pendingConfidence = confidence
   set({ step: 'selfGrade', error: res.error.message })
 }
 
 function selfGrade(correct: boolean): void {
   const q = currentQuestion()
   if (!q || state?.step !== 'selfGrade' || pendingAnswer === null) return
-  record(q, { answer: pendingAnswer, correct, skipped: false, gradedBy: 'self', explanation: q.explanation })
+  record(q, { answer: pendingAnswer, correct, skipped: false, gradedBy: 'self', explanation: q.explanation }, pendingConfidence)
   pendingAnswer = null
+  pendingConfidence = undefined
   set({ step: 'feedback' })
 }
 
@@ -236,7 +247,9 @@ export function initQuiz(): void {
     content = [title ? `Task: ${title}` : '', `What I studied: ${String(text).trim()}`].filter(Boolean).join('\n')
     return generate()
   })
-  ipcMain.handle(IPC.quiz.answer, (_e, id: string, given: number | string) => answer(id, given))
+  ipcMain.handle(IPC.quiz.answer, (_e, id: string, given: number | string, confidence?: unknown) =>
+    answer(id, given, asConfidence(confidence))
+  )
   ipcMain.handle(IPC.quiz.selfGrade, (_e, correct: boolean) => selfGrade(Boolean(correct)))
   ipcMain.handle(IPC.quiz.skip, (_e, id: string) => skip(id))
   ipcMain.handle(IPC.quiz.next, () => state?.step === 'feedback' && next())

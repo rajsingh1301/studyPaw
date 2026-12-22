@@ -178,8 +178,13 @@ export interface QuizResult {
   gradedBy: 'local' | 'ai' | 'self' | 'none'
   /** Feedback shown to the user. */
   explanation?: string
+  /** How sure they said they were (optional; not asked for skips). */
+  confidence?: Confidence
   answeredAt: number
 }
+
+/** How sure the user said they were before seeing if they were right. */
+export type Confidence = 'guess' | 'fairlySure' | 'certain'
 
 /** A topic the user got wrong in a quiz. */
 export interface WeakTopic {

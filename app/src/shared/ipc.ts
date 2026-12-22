@@ -83,7 +83,7 @@ export const IPC = {
     getState: 'quiz:getState',
     /** invoke: (text) — answer to "What did you study?" */
     submitContent: 'quiz:submitContent',
-    /** invoke: (questionId, answer: number | string) — submit an answer */
+    /** invoke: (questionId, answer: number | string, confidence?: Confidence) — submit an answer */
     answer: 'quiz:answer',
     /** invoke: (questionId) — skip this question (logged) */
     skip: 'quiz:skip',

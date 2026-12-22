@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { IPC } from '@shared/ipc'
-import type { PetMood, QuizQuestion, QuizState } from '@shared/types'
+import type { Confidence, PetMood, QuizQuestion, QuizState } from '@shared/types'
 import { Dog } from '../../overlay/src/Dog'
 import '../../overlay/src/dog.css'
 import './quiz.css'
@@ -72,10 +72,42 @@ function Bubble({ state, q }: { state: QuizState; q?: QuizQuestion }): ReactNode
   }
 }
 
+const CONFIDENCE_CHOICES: { id: Confidence; label: string }[] = [
+  { id: 'guess', label: 'Guessing' },
+  { id: 'fairlySure', label: 'Fairly sure' },
+  { id: 'certain', label: 'Certain' }
+]
+
+/** "How sure are you?" before answering: knowing what you don't know is part of learning. */
+function ConfidencePicker({ value, onChange }: { value: Confidence | null; onChange: (c: Confidence | null) => void }) {
+  return (
+    <div className="quiz-confidence" role="radiogroup" aria-label="How sure are you?">
+      <span className="quiz-confidence-label">How sure are you?</span>
+      {CONFIDENCE_CHOICES.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          role="radio"
+          aria-checked={value === c.id}
+          className={value === c.id ? 'quiz-chip on' : 'quiz-chip'}
+          onClick={() => onChange(value === c.id ? null : c.id)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
   const [text, setText] = useState('')
-  // Clear the text box for each new step/question.
-  useEffect(() => setText(''), [state.step, state.index])
+  const [confidence, setConfidence] = useState<Confidence | null>(null)
+  // Clear the text box and confidence for each new step/question.
+  useEffect(() => {
+    setText('')
+    setConfidence(null)
+  }, [state.step, state.index])
+  const submit = (given: number | string) => invoke(IPC.quiz.answer, q!.id, given, confidence ?? undefined)
 
   const counter = q && state.questions.length > 0 && (
     <div className="quiz-meta">
@@ -120,10 +152,11 @@ function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
       return (
         <>
           {counter}
+          <ConfidencePicker value={confidence} onChange={setConfidence} />
           {q.type === 'multipleChoice' ? (
             <div className="quiz-options">
               {q.options.map((opt, i) => (
-                <button key={i} className="quiz-option" onClick={() => invoke(IPC.quiz.answer, q.id, i)}>
+                <button key={i} className="quiz-option" onClick={() => submit(i)}>
                   {opt}
                 </button>
               ))}
@@ -132,7 +165,7 @@ function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (text.trim()) invoke(IPC.quiz.answer, q.id, text)
+                if (text.trim()) submit(text)
               }}
             >
               <textarea
@@ -144,7 +177,7 @@ function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim()) invoke(IPC.quiz.answer, q.id, text)
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim()) submit(text)
                 }}
               />
               <div className="quiz-actions">
