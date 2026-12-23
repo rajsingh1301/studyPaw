@@ -20,8 +20,8 @@ Everything StudyPaw records is stored as files in its own folder on your compute
 
 ## Notion
 
-- Connecting uses Notion's official sign-in (OAuth). You pick exactly which pages StudyPaw may see, and can change that any time in Notion (Settings → Connections) or with **Share more pages** in StudyPaw.
-- Your Notion access token is stored on your computer only, encrypted with your operating system's keychain. The StudyPaw server sees it only for a moment while exchanging Notion's sign-in code, and never stores it.
+- Connecting uses Notion's official sign-in (OAuth), or a key from an integration you make yourself in Notion. Either way StudyPaw sees only the pages you share with it, and you can change that any time in Notion (a page's ••• → Connections, or Settings → Connections).
+- Your Notion access token or key is stored on your computer only, encrypted with your operating system's keychain. A pasted key never leaves your computer except to Notion; with sign-in, the StudyPaw server sees the token only for a moment while exchanging Notion's code, and never stores it.
 - **Disconnect** in StudyPaw deletes the token and every Notion task from your computer. To revoke access completely, also remove StudyPaw under Settings → Connections in Notion.
 - StudyPaw never creates, deletes or edits Notion content except ticking (or un-ticking) a task's checkbox or status when you do that in StudyPaw.
 
