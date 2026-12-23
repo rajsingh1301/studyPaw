@@ -40,7 +40,15 @@ export const IPC = {
     /** push: boolean — titles became readable / unreadable */
     titlesChanged: 'detection:titlesChanged',
     /** invoke: () — open the OS settings page that grants title access (macOS Screen Recording) */
-    openPermissionSettings: 'detection:openPermissionSettings'
+    openPermissionSettings: 'detection:openPermissionSettings',
+    /** invoke: () => string[] — sites marked "for study" again and again: offer to always allow them */
+    suggestions: 'detection:suggestions',
+    /** invoke: (site) => string[] — add the site to the allowlist */
+    acceptSuggestion: 'detection:acceptSuggestion',
+    /** invoke: (site) => string[] — don't offer it again */
+    dismissSuggestion: 'detection:dismissSuggestion',
+    /** push: string[] */
+    suggestionsChanged: 'detection:suggestionsChanged'
   },
   distraction: {
     /** push: DistractionEvent */

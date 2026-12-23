@@ -5,6 +5,7 @@ import type { Classification, ClassifiedWindow, FocusGuide, WindowInfo } from '@
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
 import { classifyByLists, matchesTerm, normalizeTitle } from './classify'
+import { initAllowSuggestions } from './suggestions'
 
 // Distraction detection (feature 3). During study phases only, reads the active window every second and
 // emits WindowInfo ('detection:window') and its ClassifiedWindow
@@ -235,6 +236,7 @@ export function initDetection(): void {
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture')
   )
   void checkTitlePermission()
+  initAllowSuggestions()
 
   bus.on('timer:phaseChanged', ({ from, to }) => {
     // Session overrides last until a new study session begins.

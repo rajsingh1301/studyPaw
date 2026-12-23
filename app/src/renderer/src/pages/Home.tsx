@@ -4,6 +4,8 @@ import { StudyOverrideButton } from '../components/override/StudyOverrideButton'
 import { RewardsPanel } from '../components/rewards/RewardsPanel'
 import { PermissionNotice } from '../components/detection/PermissionNotice'
 import { AgendaCard } from '../components/agenda/AgendaCard'
+import { AllowSuggestions } from '../components/detection/AllowSuggestions'
+import '../components/detection/detection.css'
 import { NotionCard } from '../components/notion/NotionCard'
 
 export function Home() {
@@ -13,6 +15,7 @@ export function Home() {
       <PermissionNotice />
       <TimerPanel />
       <StudyOverrideButton />
+      <AllowSuggestions />
       <AgendaCard />
       <NotionCard compact hideWhenConnected />
       <div className="home-current">

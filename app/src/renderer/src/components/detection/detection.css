@@ -36,3 +36,7 @@
 .det-badge-unknown { background: #eee8df; color: #6b5c4d; }
 .det-chip-ask { background: #e3e8fb; color: #2c3f8c; }
 .det-badge-ai { background: #e3e8fb; color: #2c3f8c; }
+
+.allow-suggestions { display: flex; flex-direction: column; gap: 8px; max-width: 720px; margin: 0 0 16px; }
+.allow-suggestion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--good-soft); border: 1px solid #c4e6d1; font-size: 14px; }
+.allow-actions { display: flex; gap: 6px; flex: none; }
