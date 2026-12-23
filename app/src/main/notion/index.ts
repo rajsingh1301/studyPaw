@@ -5,7 +5,7 @@ import { makeAgenda } from '../ai/agenda'
 import { notionAvailable } from '../ai/client'
 import { refreshTasks, registerTaskSource } from '../tasks'
 import { NotionApi, NotionError } from './api'
-import { cancelConnect, connect, forgetAuth, getAuth, isConnecting, loadAuth, refreshAuth } from './auth'
+import { cancelConnect, connect, connectWithKey, forgetAuth, getAuth, isConnecting, loadAuth, refreshAuth } from './auth'
 import { NotionTaskSource } from './source'
 
 // Notion connector: tasks and to-dos from the user's Notion show up in
@@ -22,6 +22,14 @@ const baseUrl = () => (!app.isPackaged && process.env.STUDYPAW_NOTION_API_URL) |
 const api = new NotionApi({ baseUrl: baseUrl(), token: () => getAuth()?.accessToken ?? null, refresh: refreshAuth })
 let source: NotionTaskSource
 let syncing: Promise<void> | null = null
+/** Whether one-click sign-in is set up on the server (checked at launch and before connecting). */
+let oneClick: boolean | null = null
+
+async function checkOneClick(): Promise<boolean> {
+  const available = await notionAvailable()
+  oneClick = available.ok
+  return available.ok
+}
 let lastError: string | undefined
 
 export function getNotionStatus(): NotionStatus {
@@ -35,7 +43,9 @@ export function getNotionStatus(): NotionStatus {
     openTasks: auth ? summary.openTasks : 0,
     lists: auth ? summary.lists : [],
     ...(lastError ? { error: lastError } : {}),
-    connecting: isConnecting()
+    connecting: isConnecting(),
+    oneClick,
+    ...(auth ? { method: auth.method ?? 'oauth' } : {})
   }
 }
 
@@ -70,10 +80,9 @@ export function syncNotion(): Promise<NotionStatus> {
 
 async function connectNotion(onConnected: () => void): Promise<NotionStatus> {
   lastError = undefined
-  // Don't send the student to a browser page that can't work.
-  const available = await notionAvailable()
-  if (!available.ok) {
-    lastError = available.message
+  // Don't send the student to a browser page that can't work: offer the key instead.
+  if (!(await checkOneClick())) {
+    lastError = undefined
     return broadcast()
   }
   const pending = connect()
@@ -86,6 +95,20 @@ async function connectNotion(onConnected: () => void): Promise<NotionStatus> {
   onConnected()
   const status = await syncNotion()
   // First connect: the pup reads the new tasks and plans the day straight away.
+  if (status.openTasks > 0) void makeAgenda()
+  return status
+}
+
+/** Connect with the user's own Notion integration key, then fetch tasks and plan the day. */
+async function connectNotionKey(key: string, onConnected: () => void): Promise<NotionStatus> {
+  lastError = undefined
+  const result = await connectWithKey(String(key ?? ''), baseUrl())
+  if (!result.ok) {
+    lastError = result.message
+    return broadcast()
+  }
+  onConnected()
+  const status = await syncNotion()
   if (status.openTasks > 0) void makeAgenda()
   return status
 }
@@ -106,6 +129,7 @@ export function initNotion(options: { showMain: () => void }): void {
 
   ipcMain.handle(IPC.notion.status, () => getNotionStatus())
   ipcMain.handle(IPC.notion.connect, () => connectNotion(options.showMain))
+  ipcMain.handle(IPC.notion.connectKey, (_e, key: string) => connectNotionKey(key, options.showMain))
   ipcMain.handle(IPC.notion.cancelConnect, () => {
     cancelConnect()
     return broadcast()
@@ -114,9 +138,10 @@ export function initNotion(options: { showMain: () => void }): void {
   ipcMain.handle(IPC.notion.sync, () => syncNotion())
   ipcMain.handle(IPC.notion.open, (_e, url: string) => {
     // Only Notion links, opened in the browser (or the Notion app, which claims them).
-    if (/^https:\/\/(www\.)?notion\.so\//.test(String(url))) void shell.openExternal(String(url))
+    if (/^https:\/\/(www\.)?notion\.(so|com)\//.test(String(url))) void shell.openExternal(String(url))
   })
 
+  void checkOneClick().then(broadcast)
   if (getAuth()) void syncNotion()
   setInterval(() => void syncNotion(), SYNC_EVERY_MS)
 }

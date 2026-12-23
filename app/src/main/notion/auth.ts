@@ -21,6 +21,8 @@ export interface NotionAuth {
   workspaceName: string | null
   botId: string
   connectedAt: number
+  /** Notion sign-in (OAuth) or the user's own integration key. */
+  method?: 'oauth' | 'key'
 }
 
 let auth: NotionAuth | null = null
@@ -84,6 +86,43 @@ export function refreshAuth(): Promise<boolean> {
   return refreshing
 }
 
+// ---------- Connect with a key ----------
+// No server setup needed: the user makes their own "internal integration" in
+// Notion, pastes its key here, and shares their task pages with it.
+
+const KEY_PATTERN = /^(ntn_|secret_)[A-Za-z0-9]{20,}$/
+
+export async function connectWithKey(rawKey: string, apiBase: string): Promise<ConnectResult> {
+  const key = rawKey.trim()
+  if (!KEY_PATTERN.test(key)) {
+    return { ok: false, message: 'That doesn\'t look like a Notion key. It starts with “ntn_”: copy it from your integration in Notion.' }
+  }
+  let res: Response
+  try {
+    res = await fetch(new URL('/v1/users/me', apiBase), {
+      headers: { authorization: `Bearer ${key}`, 'notion-version': '2026-12-01' },
+      signal: AbortSignal.timeout(15_000)
+    })
+  } catch {
+    return { ok: false, message: "Can't reach Notion. Check your internet connection and try again." }
+  }
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, message: 'Notion didn\'t accept that key. Copy it again from your integration (“Internal Integration Secret”).' }
+  }
+  if (!res.ok) return { ok: false, message: `Notion had a problem (${res.status}). Try again in a minute.` }
+  const me = (await res.json().catch(() => ({}))) as { id?: string; bot?: { workspace_name?: string } }
+  const next: NotionAuth = {
+    accessToken: key,
+    refreshToken: null,
+    workspaceName: me.bot?.workspace_name ?? null,
+    botId: me.id ?? '',
+    connectedAt: Date.now(),
+    method: 'key'
+  }
+  saveAuth(next)
+  return { ok: true, auth: next }
+}
+
 // ---------- Connect ----------
 
 const PAGE = (title: string, message: string) =>
@@ -120,7 +159,7 @@ export function connect(): Promise<ConnectResult> {
       }
       void notionToken({ code }).then((result) => {
         if (result.ok) {
-          const next = fromTokens(result.data)
+          const next: NotionAuth = { ...fromTokens(result.data), method: 'oauth' }
           saveAuth(next)
           const where = next.workspaceName ? ` to ${next.workspaceName}` : ''
           res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE(`Connected${where}!`, 'You can close this tab and go back to StudyPaw. Your pup is reading your tasks.'))

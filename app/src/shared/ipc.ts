@@ -83,6 +83,8 @@ export const IPC = {
     status: 'notion:status',
     /** invoke: () => NotionStatus — opens the browser; resolves when connected, cancelled or failed */
     connect: 'notion:connect',
+    /** invoke: (key: string) => NotionStatus — connect with the user's own Notion integration key (ntn_…) */
+    connectKey: 'notion:connectKey',
     /** invoke: () => NotionStatus — cancel a connect that's waiting for the browser */
     cancelConnect: 'notion:cancelConnect',
     /** invoke: () => NotionStatus — forget the token and Notion tasks on this device */

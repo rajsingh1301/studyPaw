@@ -179,6 +179,10 @@ export interface NotionStatus {
   error?: string
   /** The connect flow is waiting for the browser. */
   connecting: boolean
+  /** One-click sign-in is set up on the StudyPaw server (null until checked). Otherwise users connect with their own Notion key. */
+  oneClick: boolean | null
+  /** How this device is connected: Notion sign-in, or a key the user pasted. */
+  method?: 'oauth' | 'key'
 }
 
 // ---------- AI (backend) calls ----------

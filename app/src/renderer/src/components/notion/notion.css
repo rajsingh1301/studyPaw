@@ -28,3 +28,11 @@
 .notion-error { font-size: 14px; color: var(--bad); margin-top: 4px; }
 .notion-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 260px; }
 .source-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #dfe4ee; color: var(--ink-2); margin-left: 6px; font-weight: 500; }
+
+.notion-connect { align-items: flex-start; }
+.notion-alt { margin-top: 6px; font-size: 14px; }
+.notion-steps { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--ink); }
+.notion-steps li::marker { font-family: var(--font-display); font-weight: 800; }
+.notion-steps.compact { font-size: 13px; gap: 8px; }
+.notion-key { display: flex; gap: 8px; margin-top: 6px; }
+.notion-key input { flex: 1; min-width: 0; font-family: inherit; }
