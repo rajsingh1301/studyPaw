@@ -35,8 +35,21 @@ export class AiInvalidOutputError extends Error {
 
 export class AiConfigError extends Error {}
 
+/**
+ * How hard the model thinks before answering. The models reason before they
+ * reply, and those reasoning tokens count against the free limits. "low" is
+ * for quick yes/no calls asked many times (is this window study?).
+ */
+export type Effort = 'default' | 'low'
+
 /** One raw model call: returns the model's JSON text. Swappable for local mock runs. */
-export type ModelCaller = (req: { system: string; prompt: string; schema: z.ZodType }) => Promise<string>
+export type ModelCaller = (req: { system: string; prompt: string; schema: z.ZodType; effort?: Effort }) => Promise<string>
+
+/** Provider settings for a low-effort call (each provider reads only its own key). */
+const LOW_EFFORT = {
+  groq: { reasoningEffort: 'low' },
+  google: { thinkingConfig: { thinkingLevel: 'minimal' } }
+} as const
 
 /** Longest we wait for one model before moving on to the next. */
 const PER_MODEL_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 20_000
@@ -86,7 +99,7 @@ function retryAfterOf(err: unknown): number | undefined {
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : undefined
 }
 
-const defaultCaller: ModelCaller = async ({ system, prompt, schema }) => {
+const defaultCaller: ModelCaller = async ({ system, prompt, schema, effort }) => {
   const chain = modelChain()
   if (chain.length === 0) throw new AiConfigError('No AI keys set: add GROQ_API_KEY and/or GEMINI_API_KEY')
 
@@ -95,14 +108,20 @@ const defaultCaller: ModelCaller = async ({ system, prompt, schema }) => {
   let lastError: unknown
   for (const { label, model } of chain) {
     try {
-      const { output } = await generateText({
+      const { output, usage } = await generateText({
         model,
         system,
         prompt,
         output: Output.object({ schema }),
         maxRetries: 0,
-        timeout: PER_MODEL_TIMEOUT_MS
+        timeout: PER_MODEL_TIMEOUT_MS,
+        ...(effort === 'low' ? { providerOptions: LOW_EFFORT } : {})
       })
+      // What each call costs, to watch the free limits in the logs.
+      console.log(
+        `[ai] ${label} ok: in=${usage.inputTokens ?? '?'} out=${usage.outputTokens ?? '?'} ` +
+          `reasoning=${usage.outputTokenDetails?.reasoningTokens ?? '?'}${effort === 'low' ? ' (low effort)' : ''}`
+      )
       return JSON.stringify(output)
     } catch (err) {
       // Wrong shape: hand the raw text back so generateJson can retry with feedback.
@@ -143,12 +162,13 @@ export async function generateJson<S extends z.ZodType>(opts: {
   system: string
   prompt: string
   schema: S
+  effort?: Effort
 }): Promise<z.infer<S>> {
   let prompt = opts.prompt
   let lastProblem = ''
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const text = await caller({ system: opts.system, prompt, schema: opts.schema })
+    const text = await caller({ system: opts.system, prompt, schema: opts.schema, ...(opts.effort ? { effort: opts.effort } : {}) })
     let parsed: unknown
     try {
       parsed = JSON.parse(text)
