@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { IPC } from '@shared/ipc'
 import type { Confidence, PetMood, QuizQuestion, QuizState } from '@shared/types'
 import { Dog } from '../../overlay/src/Dog'
+import { SessionCard } from './SessionCard'
 import '../../overlay/src/dog.css'
 import './quiz.css'
 
@@ -263,11 +264,14 @@ function Body({ state, q }: { state: QuizState; q?: QuizQuestion }) {
 
     case 'done':
       return (
-        <div className="quiz-actions">
-          <button className="quiz-btn primary" autoFocus onClick={() => invoke(IPC.quiz.close)}>
-            Close
-          </button>
-        </div>
+        <>
+          <SessionCard sessionId={state.sessionId} results={state.results} />
+          <div className="quiz-actions">
+            <button className="quiz-btn primary" autoFocus onClick={() => invoke(IPC.quiz.close)}>
+              Close
+            </button>
+          </div>
+        </>
       )
 
     case 'error':
