@@ -42,6 +42,18 @@ function candidates(tasks: Task[]): Task[] {
     .slice(0, MAX_TASKS)
 }
 
+/** A task as the agenda endpoint takes it. */
+function toInput(t: Task) {
+  return {
+    id: t.id,
+    title: t.title.slice(0, 200),
+    notes: t.notes.slice(0, 1500),
+    ...(t.dueDate ? { dueDate: t.dueDate } : {}),
+    status: t.status === 'inProgress' ? ('inProgress' as const) : ('todo' as const),
+    ...(t.listName ? { list: t.listName.slice(0, 120) } : {})
+  }
+}
+
 /** Ask the AI for today's plan (one request at a time). */
 export function makeAgenda(): Promise<AiResult<Agenda>> {
   making ??= (async (): Promise<AiResult<Agenda>> => {
@@ -54,14 +66,7 @@ export function makeAgenda(): Promise<AiResult<Agenda>> {
       today: localDate(Date.now()),
       studyMinutes,
       sessions: sessionsBeforeLongBreak,
-      tasks: tasks.map((t) => ({
-        id: t.id,
-        title: t.title.slice(0, 200),
-        notes: t.notes.slice(0, 1500),
-        ...(t.dueDate ? { dueDate: t.dueDate } : {}),
-        status: t.status === 'inProgress' ? ('inProgress' as const) : ('todo' as const),
-        ...(t.listName ? { list: t.listName.slice(0, 120) } : {})
-      }))
+      tasks: tasks.map(toInput)
     })
     if (!res.ok) return res
 
@@ -94,17 +99,73 @@ export async function ensureTodaysAgenda(): Promise<void> {
   if (!res.ok) console.warn('[agenda] could not plan the day:', res.error.message)
 }
 
-/** The focus guide for a task, if today's plan has one. */
-export function focusFor(taskId: string | null | undefined): (FocusGuide & { title: string; sessions: number }) | null {
-  if (!taskId || !agenda) return null
-  const item = agenda.items.find((i) => i.taskId === taskId)
-  return item ? { stayOn: item.stayOn, avoid: item.avoid, title: item.title, sessions: item.sessions } : null
+// ---------- Guides for tasks outside today's plan ----------
+// The plan covers the tasks picked for today. A task the student picks by hand
+// gets its own guide (where to stay, what to avoid), worked out from its title
+// and notes, so the pup knows where they should be whatever they study.
+
+const guidesFile = () => dataPath('focus-guides.json')
+type StoredGuide = FocusGuide & { basis: string; at: number }
+const MAX_STORED_GUIDES = 100
+let guides: Record<string, StoredGuide> = {}
+const guiding = new Map<string, Promise<void>>()
+
+const basisOf = (t: Task) => `${t.title}\n${t.notes}`.slice(0, 1800)
+
+function loadGuides(): Record<string, StoredGuide> {
+  const raw = readJson(guidesFile()) as Record<string, StoredGuide> | undefined
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
 }
 
+/** Work out where to stay for one task (once per task text), unless today's plan has it. */
+function ensureGuide(task: Task): Promise<void> {
+  if (agenda?.items.some((i) => i.taskId === task.id) || !client.isConfigured()) return Promise.resolve()
+  if (guides[task.id]?.basis === basisOf(task)) return Promise.resolve()
+  const running = guiding.get(task.id)
+  if (running) return running
+  const job = (async () => {
+    const { studyMinutes } = getSettings().timer
+    const res = await client.agenda({ today: localDate(Date.now()), studyMinutes, sessions: 1, tasks: [toInput(task)] })
+    const item = res.ok ? res.data.items.find((i) => i.taskId === task.id) : undefined
+    if (!item) {
+      if (!res.ok) console.warn('[agenda] no focus guide for a task:', res.error.message)
+      return
+    }
+    guides[task.id] = { stayOn: item.stayOn, avoid: item.avoid, basis: basisOf(task), at: Date.now() }
+    // Keep the newest ones.
+    const kept = Object.entries(guides).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_STORED_GUIDES)
+    guides = Object.fromEntries(kept)
+    writeJson(guidesFile(), guides)
+  })()
+    .catch((err) => console.warn('[agenda] focus guide failed:', err))
+    .finally(() => guiding.delete(task.id))
+  guiding.set(task.id, job)
+  return job
+}
+
+/** The focus guide for a task: from today's plan, else its own guide. */
+export function focusFor(taskId: string | null | undefined): (FocusGuide & { sessions: number }) | null {
+  if (!taskId) return null
+  const item = agenda?.items.find((i) => i.taskId === taskId)
+  if (item) return { stayOn: item.stayOn, avoid: item.avoid, sessions: item.sessions }
+  const own = guides[taskId]
+  return own ? { stayOn: own.stayOn, avoid: own.avoid, sessions: 1 } : null
+}
+
+/** Point detection at the current task's guide, working one out first if it has none. */
 async function applyCurrentFocus(): Promise<void> {
   const current = await getCurrentTask()
   setTaskFocus(focusFor(current?.task.id))
+  if (!current) return
+  await ensureGuide(current.task)
+  // Still the same task once the guide is in?
+  const now = await getCurrentTask()
+  if (now?.task.id === current.task.id) setTaskFocus(focusFor(current.task.id))
 }
+
+/** Wait for the current task's guide, but not so long that the session start feels slow. */
+const GUIDE_WAIT_MS = 8000
+const settle = (p: Promise<void>) => Promise.race([p, new Promise<void>((r) => setTimeout(r, GUIDE_WAIT_MS))])
 
 const list = (xs: string[]) => xs.slice(0, 3).join(', ')
 
@@ -133,6 +194,7 @@ async function remindWhereToBe(): Promise<void> {
 
 export function initAgenda(): void {
   agenda = load()
+  guides = loadGuides()
   void applyCurrentFocus()
 
   let lastTaskId = getCurrent().taskId
@@ -143,7 +205,7 @@ export function initAgenda(): void {
     void applyCurrentFocus()
   })
   bus.on('timer:phaseChanged', ({ from, to }) => {
-    if (to === 'study' && from !== 'paused') void applyCurrentFocus().then(announceSession)
+    if (to === 'study' && from !== 'paused') void settle(applyCurrentFocus()).then(announceSession)
   })
   let lastMood = ''
   bus.on('pet:mood', (mood) => {
