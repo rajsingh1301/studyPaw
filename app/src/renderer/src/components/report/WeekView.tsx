@@ -4,6 +4,7 @@ import type { WeeklyReport } from '@shared/types'
 import { ConfidenceTile, Panel, Tile } from './Tiles'
 import { TopSites } from './TopSites'
 import { WeeklyCharts } from './WeeklyCharts'
+import { ShareCard } from './ShareCard'
 
 export function WeekView({ version }: { version: number }) {
   const [week, setWeek] = useState<WeeklyReport | null>(null)
@@ -39,6 +40,10 @@ export function WeekView({ version }: { version: number }) {
 
       <Panel title="Top distracting sites this week">
         <TopSites sites={week.topSites} />
+      </Panel>
+
+      <Panel title="Share my week">
+        <ShareCard week={week} />
       </Panel>
     </>
   )

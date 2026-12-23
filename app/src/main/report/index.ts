@@ -1,4 +1,6 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain } from 'electron'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { IPC } from '@shared/ipc'
 import type { SessionReport, SessionSummary, TaskStatus, TimerPhase } from '@shared/types'
 import { bus } from '../eventBus'
@@ -242,6 +244,24 @@ export function initReport(): void {
     return summary ? buildReport(summary) : null
   })
   ipcMain.handle(IPC.report.sessions, () => listSessions().slice(0, 30))
+  // "Share my week": a picture of the share card, copied or saved as a PNG.
+  ipcMain.handle(IPC.report.shareImage, async (e, rect: { x: number; y: number; width: number; height: number }, action: 'copy' | 'save') => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const r = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) }
+    if (!win || r.width <= 0 || r.height <= 0 || r.width > 4000 || r.height > 4000) return { ok: false }
+    const image = await e.sender.capturePage(r)
+    if (action === 'copy') {
+      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(image.toPNG())], { type: 'image/png' }) })])
+      return { ok: true }
+    }
+    const result = await dialog.showSaveDialog(win, {
+      defaultPath: join(app.getPath('downloads'), `StudyPaw-week-${new Date().toISOString().slice(0, 10)}.png`),
+      filters: [{ name: 'PNG image', extensions: ['png'] }]
+    })
+    if (result.canceled || !result.filePath) return { ok: false }
+    writeFileSync(result.filePath, image.toPNG())
+    return { ok: true, path: result.filePath }
+  })
   ipcMain.handle(IPC.report.learning, () => learning(listResults(), listWeakTopics()))
   ipcMain.handle(IPC.report.weekly, () =>
     weekly(

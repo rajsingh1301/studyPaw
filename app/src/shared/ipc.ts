@@ -137,6 +137,8 @@ export const IPC = {
     sessions: 'report:sessions',
     /** invoke: () => WeeklyReport */
     weekly: 'report:weekly',
+    /** invoke: (rect {x,y,width,height}, 'copy' | 'save') => {ok, path?} — the share card as a PNG */
+    shareImage: 'report:shareImage',
     /** invoke: () => LearningReport — mastery of every quiz topic */
     learning: 'report:learning',
     /** push: SessionSummary — a session summary was saved or updated */
