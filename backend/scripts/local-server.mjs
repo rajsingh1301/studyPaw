@@ -57,7 +57,9 @@ if (mock) {
         message: 'Big day! Dynamic programming first while your brain is fresh, then a bit of reading. You got this. 🐾',
         items: tasks.slice(0, 3).map((t, i) => ({
           taskId: t.id, sessions: i === 0 ? 2 : 1, why: i === 0 ? 'Due soonest.' : 'Keeps it moving.',
-          stayOn: ['VS Code', 'LeetCode', 'Notion'], avoid: ['Instagram', 'YouTube Shorts']
+          // One task (a guide for a task picked by hand): a different answer, so tests can tell them apart.
+          stayOn: tasks.length === 1 ? ['Overleaf', 'Khan Academy'] : ['VS Code', 'LeetCode', 'Notion'],
+          avoid: tasks.length === 1 ? ['Netflix', 'Instagram'] : ['Instagram', 'YouTube Shorts']
         }))
       })
     }
