@@ -148,18 +148,27 @@ app/                    Electron + Vite + React + TypeScript
   src/renderer/         the main window (Home, Tasks, Report, Settings, quiz)
   src/shared/           the only place for shared types, IPC channel names and the settings schema
 backend/                Vercel serverless functions (all secrets live here)
-  api/ai/               plan, classify, quiz, grade
+  api/ai/               plan, classify, quiz, grade, agenda (Plan my day)
+  api/notion/           Notion sign-in hand-off (login, callback, token)
   lib/ai.ts             the only file that talks to AI providers (Groq → Gemini fallback chain)
 ```
 
 - Window titles come from [`get-windows`](https://github.com/sindresorhus/get-windows). Settings, requests and AI answers are validated with zod, and charts use Recharts.
-- The AI chain uses free models in order: Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini Flash Lite. A busy or out-of-quota model falls through to the next.
+- The AI chain uses free models in order: Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini `3.5-flash-lite` → `3.1-flash-lite`. A busy or out-of-quota model falls through to the next.
+
+### When the AI limit runs out
+
+The AI runs on free tiers, which have limits. StudyPaw spends little, and it keeps working when the limit is reached.
+
+- **Few calls:** the AI checks a window only when the allow and block lists can't decide. Each title is asked about once per task and remembered for 8 hours across sessions, in memory only. Window checks ask the model to think less, at about 430 tokens a check. A task's plan is kept until the task changes, and Plan my day runs once a day.
+- **Four models:** each model has its own free limit. When one is used up, the next one answers.
+- **Fair share:** by default the server allows each user 30 AI calls a minute and 300 a day, and the whole backend 5,000 a day, so one user can't use up everyone's AI. Without Upstash Redis connected, each server instance keeps its own count.
+- **When all of it is used up:** the pup says when the AI is back, and the app sends no AI requests until then. The timer, the pet, the allow and block lists, Plan my day's stay-on and avoid lists, tasks and Notion keep working. YouTube and Reddit count as distractions, and break quizzes pause until the reset.
 
 ## Known limitations
 
 - The pet appears on the primary display only.
 - The timer state is not kept if the app quits mid-session.
-- Notion tasks are not built yet (the `TaskSource` interface is ready).
 - The YouTube desktop app's window title is just "YouTube", so it can't tell a lecture from other videos. Use a browser tab or **This is for study**.
 
 See [AUDIT_REPORT.md](AUDIT_REPORT.md) for the full list.
