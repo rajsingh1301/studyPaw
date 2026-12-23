@@ -30,13 +30,32 @@ export type UnknownClassifier = (win: WindowInfo) => Promise<Classification>
 let unknownClassifier: UnknownClassifier = async () => 'unknown'
 
 /**
- * Classifier verdicts by title for the current study session, so each title is
- * asked about once. An "unknown" verdict (AI couldn't answer, e.g. offline)
- * is retried after a minute.
+ * Classifier verdicts by title, so each title is asked about once. They last
+ * across study sessions (the same tab for the same task gets the same answer,
+ * and asking again would only spend the AI limit) for up to VERDICT_TTL_MS, and
+ * are dropped when the current task changes. An "unknown" verdict (AI couldn't
+ * answer, e.g. offline) is retried after a minute. Kept in memory only: window
+ * titles are never written to disk.
  */
 const aiCache = new Map<string, { verdict: Classification; at: number }>()
 const pending = new Set<string>()
 const UNKNOWN_RETRY_MS = 60_000
+const VERDICT_TTL_MS = 8 * 60 * 60_000
+const MAX_VERDICTS = 2000
+/** Bumped when verdicts are dropped, so an answer still on its way for the old task is ignored. */
+let verdictGeneration = 0
+
+function dropVerdicts(): void {
+  aiCache.clear()
+  verdictGeneration++
+}
+
+function remember(key: string, verdict: Classification): void {
+  aiCache.delete(key)
+  // Oldest first (insertion order): make room by forgetting the oldest.
+  if (aiCache.size >= MAX_VERDICTS) aiCache.delete(aiCache.keys().next().value as string)
+  aiCache.set(key, { verdict, at: Date.now() })
+}
 
 /** Classify a window the lists can't decide (only its title is used). "unknown" if no AI is plugged in. */
 export function classifyUnknown(win: WindowInfo): Promise<Classification> {
@@ -46,7 +65,7 @@ export function classifyUnknown(win: WindowInfo): Promise<Classification> {
 /** Plug in the AI classifier (app/src/main/ai). Clears earlier verdicts. */
 export function setUnknownClassifier(fn: UnknownClassifier): void {
   unknownClassifier = fn
-  aiCache.clear()
+  dropVerdicts()
 }
 
 /**
@@ -56,12 +75,16 @@ export function setUnknownClassifier(fn: UnknownClassifier): void {
 function lookupUnknown(win: WindowInfo): Classification | undefined {
   const key = normalizeTitle(win.title)
   const cached = aiCache.get(key)
-  const fresh = cached && (cached.verdict !== 'unknown' || Date.now() - cached.at < UNKNOWN_RETRY_MS)
+  const age = cached ? Date.now() - cached.at : Infinity
+  const fresh = cached && age < (cached.verdict === 'unknown' ? UNKNOWN_RETRY_MS : VERDICT_TTL_MS)
   if (fresh || pending.has(key)) return cached?.verdict
   pending.add(key)
+  const generation = verdictGeneration
   classifyUnknown(win)
     .catch((): Classification => 'unknown')
-    .then((verdict) => aiCache.set(key, { verdict, at: Date.now() }))
+    .then((verdict) => {
+      if (generation === verdictGeneration) remember(key, verdict)
+    })
     .finally(() => pending.delete(key))
   return cached?.verdict
 }
@@ -73,10 +96,9 @@ export function allowForSession(title: string): void {
   sessionAllowed.add(normalizeTitle(title))
 }
 
-/** New study session: forget overrides, AI verdicts and the last window. */
+/** New study session: forget overrides and the last window (AI verdicts stay, see aiCache). */
 export function resetSession(): void {
   sessionAllowed.clear()
-  aiCache.clear()
   lastExternal = null
 }
 
@@ -101,7 +123,7 @@ export function setTaskFocus(guide: FocusGuide | null): void {
  * lecture is study" stops being true when the task is DP), so ask again.
  */
 export function forgetAiVerdicts(): void {
-  aiCache.clear()
+  dropVerdicts()
 }
 
 // ---------- Classification ----------
