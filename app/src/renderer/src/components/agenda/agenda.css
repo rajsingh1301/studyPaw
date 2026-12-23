@@ -40,3 +40,4 @@
 .chip.avoid { color: var(--bad); }
 .agenda-badge { font-size: 13px; font-weight: 600; color: var(--good); white-space: nowrap; }
 .agenda-head .link-btn { white-space: nowrap; }
+.agenda-head .btn { white-space: nowrap; flex: none; }
