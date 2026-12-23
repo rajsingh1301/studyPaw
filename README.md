@@ -128,11 +128,13 @@ The installers are unsigned:
 
 ## 3-minute demo
 
+Recording a video? Use the scene-by-scene script in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
 1. **Home (20 s):** show the timer, the pup's level and streak, and the accessories. Turn on **Demo mode**: 30-second study, 1-minute break, and the pup escalates in 8 seconds.
 2. **Plan (30 s):** in Tasks, add "Revise dynamic programming" with a few notes and click **Plan** to see the AI chunks with session estimates. Set the task as current and pick a chunk as the session goal.
 3. **Study and get caught (60 s):**
    - Press **Start**. Open your notes or VS Code: the pup stays calm.
-   - Open Instagram or Netflix: it goes suspicious, frowns, growls, then **WOOF!** at 20 s.
+   - Open Instagram or Netflix: it goes suspicious, frowns, growls, then **WOOF!** within 8 s.
    - Go back to your notes and watch it calm down.
    - Open a YouTube lecture and show the AI marks it as study. If it doesn't, press **This is for study**.
 4. **Break quiz (50 s), the heart of it:** when the study minute ends, the pup sleeps and the quiz pops up with a question about dynamic programming. Pick **Certain**, then answer wrong on purpose: show the explanation, the "you were sure" note and the weak topic it saved (counted double). Say why: a confident mistake, once corrected, sticks best.
