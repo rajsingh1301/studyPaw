@@ -2,8 +2,11 @@ import type {
   DayStat,
   DistractionEvent,
   QuizResult,
+  LearningReport,
   QuizScore,
   SessionSummary,
+  TopicMastery,
+  WeakTopic,
   SiteStat,
   WeeklyReport,
   WindowInfo
@@ -112,5 +115,56 @@ export function weekly(sessions: SessionSummary[], streakDays: number, now = Dat
     quiz: quizScore(inWeek.flatMap((s) => s.quizResults)),
     tasksCompleted: inWeek.reduce((sum, s) => sum + s.tasksCompleted.length, 0),
     chunksCompleted: inWeek.reduce((sum, s) => sum + (s.completedChunkTitles?.length ?? 0), 0)
+  }
+}
+
+/**
+ * Mastery of every quiz topic, from all answers (skips ignored) and the open weak topics.
+ *   needsReview  still has misses to make up (it comes back as a review question)
+ *   recovered    was missed, then answered right later: learned from a mistake
+ *   mastered     right at least twice, never missed
+ *   growing      everything else (e.g. right once)
+ */
+export function learning(results: QuizResult[], weak: WeakTopic[]): LearningReport {
+  const key = (t: string) => t.trim().toLowerCase()
+  const weakLeft = new Map(weak.map((w) => [key(w.topic), w.misses]))
+  const byTopic = new Map<string, { topic: string; answers: QuizResult[] }>()
+  for (const r of [...results].filter((r) => !r.skipped && r.topic.trim()).sort((a, b) => a.answeredAt - b.answeredAt)) {
+    const k = key(r.topic)
+    const entry = byTopic.get(k) ?? { topic: r.topic.trim(), answers: [] }
+    entry.topic = r.topic.trim()
+    entry.answers.push(r)
+    byTopic.set(k, entry)
+  }
+
+  const topics: TopicMastery[] = [...byTopic.entries()].map(([k, { topic, answers }]) => {
+    const correct = answers.filter((a) => a.correct).length
+    const firstMiss = answers.findIndex((a) => !a.correct)
+    const rightAfterMiss = firstMiss >= 0 && answers.slice(firstMiss + 1).some((a) => a.correct)
+    const missesLeft = weakLeft.get(k) ?? 0
+    const stage: TopicMastery['stage'] =
+      missesLeft > 0 ? 'needsReview' : rightAfterMiss ? 'recovered' : firstMiss < 0 && correct >= 2 ? 'mastered' : 'growing'
+    return {
+      topic,
+      stage,
+      answered: answers.length,
+      correct,
+      missesLeft,
+      confidentWrong: answers.filter((a) => a.confidence === 'certain' && !a.correct).length,
+      lastAnsweredAt: answers.at(-1)!.answeredAt
+    }
+  })
+  const order = { needsReview: 0, growing: 1, recovered: 2, mastered: 3 }
+  topics.sort((a, b) => order[a.stage] - order[b.stage] || b.lastAnsweredAt - a.lastAnsweredAt)
+
+  const answered = results.filter((r) => !r.skipped)
+  const certain = answered.filter((r) => r.confidence === 'certain')
+  return {
+    topics,
+    answered: answered.length,
+    correct: answered.filter((r) => r.correct).length,
+    recovered: topics.filter((t) => t.stage === 'recovered').length,
+    certainRight: certain.length ? certain.filter((r) => r.correct).length : null,
+    certainTotal: certain.length
   }
 }

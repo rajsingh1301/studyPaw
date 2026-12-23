@@ -7,7 +7,7 @@ import { getRewards } from '../rewards'
 import { getCurrentTask, listTasks } from '../tasks'
 import { dataPath, readJson, writeJson } from '../storage/jsonFile'
 import { isTestMode, savedTimer } from '../timer'
-import { counted, distractedMs, focusScore, quizScore, topSites, weekly } from './compute'
+import { counted, distractedMs, focusScore, learning, quizScore, topSites, weekly } from './compute'
 import { closeOpenDistractions, listDistractions } from './distractionLog'
 import { listOverrides } from './overrideLog'
 import { getSession, listSessions, saveSession } from './sessionStore'
@@ -242,6 +242,7 @@ export function initReport(): void {
     return summary ? buildReport(summary) : null
   })
   ipcMain.handle(IPC.report.sessions, () => listSessions().slice(0, 30))
+  ipcMain.handle(IPC.report.learning, () => learning(listResults(), listWeakTopics()))
   ipcMain.handle(IPC.report.weekly, () =>
     weekly(
       listSessions()

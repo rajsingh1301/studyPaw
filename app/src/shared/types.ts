@@ -326,6 +326,33 @@ export interface SessionReport {
   weakTopics: WeakTopic[]
 }
 
+/** Where a quiz topic stands, from every answer so far. */
+export type MasteryStage = 'needsReview' | 'growing' | 'recovered' | 'mastered'
+
+export interface TopicMastery {
+  topic: string
+  stage: MasteryStage
+  answered: number
+  correct: number
+  /** Misses still to make up (from weak topics); 0 once recovered. */
+  missesLeft: number
+  /** Answered "certain" and got it wrong. */
+  confidentWrong: number
+  lastAnsweredAt: number
+}
+
+/** The "Learning" tab: every topic the quiz has asked about. */
+export interface LearningReport {
+  topics: TopicMastery[]
+  answered: number
+  correct: number
+  /** Topics missed at some point and answered right later. */
+  recovered: number
+  /** Of answers rated "certain", how many were right (null if none rated). */
+  certainRight: number | null
+  certainTotal: number
+}
+
 export interface DayStat {
   /** Local date, YYYY-MM-DD. */
   date: string

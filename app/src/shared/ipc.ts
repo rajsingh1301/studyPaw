@@ -129,6 +129,8 @@ export const IPC = {
     sessions: 'report:sessions',
     /** invoke: () => WeeklyReport */
     weekly: 'report:weekly',
+    /** invoke: () => LearningReport — mastery of every quiz topic */
+    learning: 'report:learning',
     /** push: SessionSummary — a session summary was saved or updated */
     changed: 'report:changed'
   },

@@ -27,3 +27,14 @@
 .rp-table summary { cursor: pointer; color: #6b5c4d; }
 .rp-table table { border-collapse: collapse; margin-top: 8px; }
 .rp-table th, .rp-table td { text-align: left; padding: 4px 14px 4px 0; border-bottom: 1px solid #f1e6d8; font-variant-numeric: tabular-nums; }
+
+/* Knowledge garden (Learning tab) */
+.garden-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); margin-bottom: 12px; }
+.garden { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.plant { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.plant-icon { font-size: 34px; line-height: 1.1; }
+.plant.needsReview { background: var(--bad-soft); border-color: #f2c9bf; }
+.plant.recovered { background: #fdf0f6; border-color: #f1cfe0; }
+.plant.mastered { background: var(--good-soft); border-color: #c4e6d1; }
+.plant-topic { font-weight: 600; font-size: 14px; }
+.plant-meta { font-size: 12px; color: var(--ink-2); }
