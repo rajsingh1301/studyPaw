@@ -130,3 +130,4 @@ html, body, #root { margin: 0; height: 100%; background: transparent; }
 .card-report > :not(.paw-confetti) { position: relative; z-index: 1; }
 
 .card-report-title, .score-ring span { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; }
+.quiz button, .quiz input, .quiz textarea { font-family: inherit; }

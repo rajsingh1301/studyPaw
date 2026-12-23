@@ -91,8 +91,8 @@ body,
   margin: 0 4px 0 6px;
   padding: 9px 12px;
   box-sizing: border-box;
-  font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: #2b2118;
+  font: 13px/1.35 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #1f2c5c;
   white-space: pre-line;
   background: #fff;
   border: 2.5px solid #5a3e2b;
