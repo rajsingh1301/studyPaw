@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { NotionStatus } from '@shared/types'
 import { makeAgenda } from '../ai/agenda'
+import { notionAvailable } from '../ai/client'
 import { refreshTasks, registerTaskSource } from '../tasks'
 import { NotionApi, NotionError } from './api'
 import { cancelConnect, connect, forgetAuth, getAuth, isConnecting, loadAuth, refreshAuth } from './auth'
@@ -69,6 +70,12 @@ export function syncNotion(): Promise<NotionStatus> {
 
 async function connectNotion(onConnected: () => void): Promise<NotionStatus> {
   lastError = undefined
+  // Don't send the student to a browser page that can't work.
+  const available = await notionAvailable()
+  if (!available.ok) {
+    lastError = available.message
+    return broadcast()
+  }
   const pending = connect()
   broadcast()
   const result = await pending

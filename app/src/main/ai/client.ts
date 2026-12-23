@@ -172,3 +172,15 @@ export interface AgendaInput {
 export function agenda(input: AgendaInput): Promise<AiResult<AgendaData>> {
   return post('/api/ai/agenda', input, AgendaResponse, TIMEOUT_MS.agenda)
 }
+
+/** Whether the backend has a Notion integration set up (false if it can't be reached either). */
+export async function notionAvailable(): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!isConfigured()) return { ok: false, message: 'Connecting Notion needs the StudyPaw server, which this build is not set up for.' }
+  try {
+    const res = await fetch(new URL('/api/notion/login?check=1', config.BACKEND_URL), { signal: AbortSignal.timeout(10_000) })
+    const body = (await res.json()) as { configured?: boolean }
+    return body.configured ? { ok: true } : { ok: false, message: "Notion isn't set up on the StudyPaw server yet. Local tasks work as usual." }
+  } catch {
+    return { ok: false, message: "Can't reach the StudyPaw server. Check your internet connection and try again." }
+  }
+}
