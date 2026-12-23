@@ -19,4 +19,4 @@ export function weekday(date: string): string {
 }
 
 /** Chart colours (validated with the dataviz palette checker; one per chart). */
-export const COLORS = { distraction: '#d9694c', focus: '#1f9d63', sessions: '#4a78c8', grid: '#efe6da', axis: '#6f604f' }
+export const COLORS = { distraction: '#c2372e', focus: '#127a70', sessions: '#1f2c5c', grid: '#dfe4ee', axis: '#59647f' }

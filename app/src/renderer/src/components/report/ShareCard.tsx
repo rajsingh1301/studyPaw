@@ -39,8 +39,10 @@ export function ShareCard({ week }: { week: WeeklyReport }) {
           <Dog mood={week.streak >= 3 ? 'happy' : 'idle'} accessories={rewards?.equipped ?? []} still />
         </div>
         <div className="share-main">
-          <div className="share-kicker">My week with StudyPaw 🐾</div>
-          <div className="share-big">{hours} of focus</div>
+          <div className="share-kicker">My week with StudyPaw</div>
+          <div className="share-big">
+            <span>{hours} of focus</span>
+          </div>
           <div className="share-grid">
             <span>🔥 {week.streak}-day streak</span>
             <span>📚 {week.sessions} sessions</span>

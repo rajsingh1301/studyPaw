@@ -1,0 +1,5 @@
+.home-date { font-size: 26px; font-weight: 650; margin-bottom: 20px; }
+.home-grid { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(320px, 420px); gap: 40px; align-items: start; max-width: 1080px; }
+.home-main { min-width: 0; }
+.home-side { min-width: 0; position: sticky; top: 0; }
+@media (max-width: 980px) { .home-grid { grid-template-columns: 1fr; } .home-side { position: static; } }

@@ -5,23 +5,33 @@ import { RewardsPanel } from '../components/rewards/RewardsPanel'
 import { PermissionNotice } from '../components/detection/PermissionNotice'
 import { AgendaCard } from '../components/agenda/AgendaCard'
 import { AllowSuggestions } from '../components/detection/AllowSuggestions'
-import '../components/detection/detection.css'
 import { NotionCard } from '../components/notion/NotionCard'
+import '../components/detection/detection.css'
+import './home.css'
 
+const today = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** Home: the timer and what you're on, on the left; today's plan, like a page of your notebook, on the right. */
 export function Home() {
   return (
-    <section>
-      <h2>Home</h2>
+    <section className="home">
+      <h2 className="home-date">{today()}</h2>
       <PermissionNotice />
-      <TimerPanel />
-      <StudyOverrideButton />
-      <AllowSuggestions />
-      <AgendaCard />
-      <NotionCard compact hideWhenConnected />
-      <div className="home-current">
-        <CurrentTaskBar />
+      <div className="home-grid">
+        <div className="home-main">
+          <TimerPanel />
+          <StudyOverrideButton />
+          <AllowSuggestions />
+          <div className="home-current">
+            <CurrentTaskBar />
+          </div>
+          <RewardsPanel />
+        </div>
+        <aside className="home-side">
+          <AgendaCard />
+          <NotionCard compact hideWhenConnected />
+        </aside>
       </div>
-      <RewardsPanel />
     </section>
   )
 }

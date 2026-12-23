@@ -1,5 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import { QuizPopup } from './QuizPopup'
 import { IPC } from '@shared/ipc'
 import { ErrorBoundary } from '../../renderer/src/components/ErrorBoundary'

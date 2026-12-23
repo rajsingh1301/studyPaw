@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(43, 33, 24, 0.35);
+  background: rgba(31, 44, 92, 0.35);
   backdrop-filter: blur(3px);
 }
 .ob {
@@ -16,13 +16,13 @@
   padding: 26px 30px 22px;
   border-radius: 20px;
   background: var(--bg);
-  box-shadow: 0 20px 60px rgba(40, 25, 10, 0.3);
+  box-shadow: 0 20px 60px rgba(31, 44, 92, 0.3);
 }
 .ob h2 { font-size: 22px; margin: 6px 0 12px; text-align: center; }
 .ob-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 8px; justify-content: center; }
-.ob-steps li { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #efe4d4; color: var(--ink-3); }
-.ob-steps li.on { background: var(--accent); color: #fff; font-weight: 600; }
-.ob-steps li.done { background: #e2d2bc; color: var(--ink-2); }
+.ob-steps li { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #e8ecf6; color: var(--ink-3); }
+.ob-steps li.on { background: var(--hl); color: var(--ink); font-weight: 700; }
+.ob-steps li.done { background: #dfe4ee; color: var(--ink-2); }
 .ob-pet { width: 110px; height: 110px; margin: 6px auto 0; }
 .ob-list { margin: 0 0 8px; padding-left: 20px; line-height: 1.6; }
 .ob-list.small { font-size: 14px; color: var(--ink-2); }
@@ -34,7 +34,7 @@
   margin: 12px auto 4px;
   max-width: 380px;
   border-radius: 12px;
-  border: 8px solid #3a2f26;
+  border: 8px solid #1f2c5c;
   background: linear-gradient(160deg, #dfe9f3, #f3ece3);
 }
 .ob-corner {
@@ -52,7 +52,7 @@
 }
 .ob-corner:hover { border-color: var(--line-strong); }
 .ob-corner.on { border-color: var(--accent); background: rgba(255, 255, 255, 0.5); }
-.ob-dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(90, 62, 43, 0.25); }
+.ob-dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(31, 44, 92, 0.25); }
 .ob-topLeft { top: 6px; left: 6px; }
 .ob-topRight { top: 6px; right: 6px; }
 .ob-bottomLeft { bottom: 6px; left: 6px; }
@@ -61,7 +61,7 @@
   padding: 14px 16px;
   border-radius: var(--radius);
   background: var(--accent-soft);
-  border: 1px solid #f0d9bd;
+  border: 1px solid #dfe4ee;
   line-height: 1.5;
   margin-bottom: 12px;
 }

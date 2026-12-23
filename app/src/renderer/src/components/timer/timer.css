@@ -1,26 +1,18 @@
-.timer-panel {
-  max-width: 440px;
-  margin: 24px auto;
-  padding: 32px;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 4px 24px rgba(80, 50, 20, 0.08);
-  text-align: center;
-  border-top: 6px solid #c9b49a;
-}
-.timer-panel.phase-study { border-top-color: #b04e34; }
-.timer-panel.phase-break { border-top-color: #81b29a; }
-.timer-panel.phase-longBreak { border-top-color: #3d8bb5; }
-.timer-panel.phase-paused { border-top-color: #f2cc8f; }
-.timer-phase { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: #6f604f; }
+/* The hero: the countdown, big, in the display face; the phase marked with the highlighter. */
+.timer-panel { margin: 0 0 24px; }
+.timer-phase { font-family: var(--font-display); font-size: 20px; font-weight: 650; }
 .timer-countdown {
-  font-size: 88px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: clamp(96px, 13vw, 156px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  margin: 8px 0;
+  line-height: 0.95;
+  margin: 6px 0 4px -0.04em;
 }
-.timer-session { color: #6f604f; margin-bottom: 24px; }
-.timer-controls { display: flex; gap: 10px; justify-content: center; }
-.timer-testmode { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; font-size: 14px; color: #6b5c4d; }
-
+.timer-panel.phase-paused .timer-countdown { color: var(--ink-2); }
+.timer-panel.phase-break .timer-countdown, .timer-panel.phase-longBreak .timer-countdown { color: var(--good); }
+.timer-session { color: var(--ink-2); margin-bottom: 18px; }
+.timer-controls { display: flex; gap: 8px; }
+.timer-controls .btn { padding: 10px 20px; font-size: 15px; }
+.timer-testmode { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; font-size: 14px; color: var(--ink-2); }

@@ -40,7 +40,16 @@ export function App() {
   return (
     <div className="app">
       <nav className="sidebar" aria-label="Main">
-        <h1 className="brand">🐾 StudyPaw</h1>
+        <h1 className="brand">
+          <svg className="brand-paw" viewBox="0 0 24 24" aria-hidden>
+            <ellipse cx="12" cy="16" rx="5.2" ry="4.4" />
+            <ellipse cx="5.2" cy="10.2" rx="2.2" ry="2.8" />
+            <ellipse cx="9.4" cy="6.2" rx="2.2" ry="2.9" />
+            <ellipse cx="14.6" cy="6.2" rx="2.2" ry="2.9" />
+            <ellipse cx="18.8" cy="10.2" rx="2.2" ry="2.8" />
+          </svg>
+          StudyPaw
+        </h1>
         {(Object.keys(PAGES) as PageKey[]).map((key) => (
           <button
             key={key}
@@ -49,7 +58,7 @@ export function App() {
             onClick={() => setPage(key)}
           >
             {PAGES[key].icon}
-            {PAGES[key].label}
+            <span className="nav-label">{PAGES[key].label}</span>
           </button>
         ))}
         <div className="sidebar-foot">v{__APP_VERSION__}</div>

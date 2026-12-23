@@ -15,11 +15,11 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  border: 2px solid #2b2118;
+  border: 2px solid #1f2c5c;
   display: grid;
   place-items: center;
   font: 700 20px Georgia, 'Times New Roman', serif;
-  color: #2b2118;
+  color: #1f2c5c;
   background: #fff;
 }
 .notion-main { flex: 1; min-width: 0; }
@@ -27,4 +27,4 @@
 .notion-sub { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
 .notion-error { font-size: 14px; color: var(--bad); margin-top: 4px; }
 .notion-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 260px; }
-.source-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #f3e7d6; color: var(--ink-2); margin-left: 6px; font-weight: 500; }
+.source-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #dfe4ee; color: var(--ink-2); margin-left: 6px; font-weight: 500; }

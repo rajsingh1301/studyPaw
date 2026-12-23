@@ -31,7 +31,9 @@ export function TimerPanel() {
 
   return (
     <div className={`timer-panel phase-${phase}`}>
-      <div className="timer-phase">{PHASE_LABEL[phase]}</div>
+      <div className="timer-phase">
+        <span className="hl">{PHASE_LABEL[phase]}</span>
+      </div>
       <div className="timer-countdown" aria-live="polite">
         {formatMs(shownMs)}
       </div>

@@ -64,9 +64,9 @@ export function TaskItem({ task, current }: { task: Task; current: CurrentTask }
         />
         <div className="task-body">
           <div className="task-title">
-            {task.title}
+            <span className={isCurrent ? 'task-title-text hl-text' : 'task-title-text'}>{task.title}</span>
             {fromNotion && <span className="source-badge">Notion{task.listName ? ` · ${task.listName}` : ''}</span>}
-            {isCurrent && <span className="chunk-badge">Current</span>}
+
           </div>
           {task.notes && <div className="task-notes">{task.notes}</div>}
           {due && <span className={due.overdue && !done ? 'due overdue' : 'due'}>{due.text}</span>}

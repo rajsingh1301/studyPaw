@@ -45,10 +45,10 @@ export function AgendaCard() {
 
   if (!agenda || stale) {
     return (
-      <section className="agenda card">
+      <section className="agenda">
         <div className="agenda-head">
           <div>
-            <h3>🐾 Plan my day</h3>
+            <h3>Plan my day</h3>
             <p className="muted">
               {openTasks.length
                 ? `Your pup reads your ${openTasks.length} open task${openTasks.length === 1 ? '' : 's'}${tasks.some((t) => t.source === 'notion') ? ' (Notion too)' : ''}, picks what to do first, and tells you where to stay on screen for each.`
@@ -67,13 +67,13 @@ export function AgendaCard() {
 
   const totalSessions = agenda.items.reduce((n, i) => n + i.sessions, 0)
   return (
-    <section className="agenda card">
+    <section className="agenda">
       <div className="agenda-head">
         <div>
-          <h3>🐾 Today's plan</h3>
-          <p className="agenda-message">“{agenda.message}”</p>
+          <h3>Today's plan</h3>
+          <p className="agenda-message">🐾 {agenda.message}</p>
           <p className="muted agenda-total">
-            {totalSessions} session{totalSessions === 1 ? '' : 's'} · about {Math.round((totalSessions * studyMinutes) / 6) / 10} h of focus
+            {totalSessions} session{totalSessions === 1 ? '' : 's'}, about {Math.round((totalSessions * studyMinutes) / 6) / 10} hours of focus
           </p>
         </div>
         <button className="link-btn" disabled={loading} onClick={() => void plan()}>
@@ -90,7 +90,7 @@ export function AgendaCard() {
             <li key={item.taskId} className={['agenda-item', done && 'done', isCurrent && 'current'].filter(Boolean).join(' ')}>
               <div className="agenda-main">
                 <div className="agenda-title">
-                  {item.title}
+                  <span className={isCurrent ? 'agenda-title-text hl-text' : 'agenda-title-text'}>{item.title}</span>
                   <span className="agenda-sessions">
                     {item.sessions} × {studyMinutes} min
                   </span>
@@ -99,12 +99,12 @@ export function AgendaCard() {
                 <div className="agenda-chips">
                   {item.stayOn.map((p) => (
                     <span key={`s-${p}`} className="chip stay" title="Stay here for this task">
-                      ✓ {p}
+                      ✓&nbsp;{p}
                     </span>
                   ))}
                   {item.avoid.map((p) => (
                     <span key={`a-${p}`} className="chip avoid" title="Your pup barks at this during this task">
-                      ✕ {p}
+                      ✕&nbsp;{p}
                     </span>
                   ))}
                 </div>
@@ -114,7 +114,7 @@ export function AgendaCard() {
               ) : gone ? (
                 <span className="agenda-badge muted">Removed</span>
               ) : isCurrent ? (
-                <span className="chunk-badge">Current</span>
+                <span className="agenda-now">Now</span>
               ) : (
                 <button className="btn" onClick={() => void start(item.taskId)}>
                   Start

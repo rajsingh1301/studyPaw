@@ -9,8 +9,8 @@
   border-radius: 999px;
   font-size: 14px;
 }
-.det-chip-block { background: #fbe1dc; color: #8c2f1f; }
-.det-chip-allow { background: #dcf1e5; color: #1f6b42; }
+.det-chip-block { background: #fbeae8; color: #c2372e; }
+.det-chip-allow { background: #e3f3f0; color: #127a70; }
 .det-chip button {
   border: 0;
   background: transparent;
@@ -23,20 +23,20 @@
 }
 .det-chip button:hover { background: rgba(0, 0, 0, 0.08); }
 .det-add { display: flex; gap: 6px; margin-top: 8px; }
-.det-add input { flex: 1; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #d9c6ad; }
+.det-add input { flex: 1; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #c5cddd; }
 .det-help { font-size: 13px; }
-.det-debug { margin-top: 16px; border-top: 1px dashed #e6d6c0; padding-top: 10px; }
-.det-debug summary { cursor: pointer; color: #6b5c4d; }
+.det-debug { margin-top: 16px; border-top: 1px dashed #dfe4ee; padding-top: 10px; }
+.det-debug summary { cursor: pointer; color: #59647f; }
 .det-live { display: grid; grid-template-columns: 70px 1fr; gap: 6px 12px; margin: 10px 0 0; }
-.det-live dt { color: #6f604f; }
+.det-live dt { color: #59647f; }
 .det-live dd { margin: 0; overflow-wrap: anywhere; }
 .det-badge { padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-.det-badge-focus { background: #dcf1e5; color: #1f6b42; }
-.det-badge-distraction { background: #fbe1dc; color: #8c2f1f; }
-.det-badge-unknown { background: #eee8df; color: #6b5c4d; }
+.det-badge-focus { background: #e3f3f0; color: #127a70; }
+.det-badge-distraction { background: #fbeae8; color: #c2372e; }
+.det-badge-unknown { background: #e8ecf6; color: #59647f; }
 .det-chip-ask { background: #e3e8fb; color: #2c3f8c; }
 .det-badge-ai { background: #e3e8fb; color: #2c3f8c; }
 
 .allow-suggestions { display: flex; flex-direction: column; gap: 8px; max-width: 720px; margin: 0 0 16px; }
-.allow-suggestion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--good-soft); border: 1px solid #c4e6d1; font-size: 14px; }
+.allow-suggestion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--good-soft); border: 1px solid #bfe3dc; font-size: 14px; }
 .allow-actions { display: flex; gap: 6px; flex: none; }
