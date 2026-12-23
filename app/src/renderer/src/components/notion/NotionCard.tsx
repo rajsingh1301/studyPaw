@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { IPC, type IpcChannel } from '@shared/ipc'
 import { timeAgo, useNotion } from './useNotion'
 import './notion.css'
@@ -6,10 +6,23 @@ import './notion.css'
 const INTEGRATIONS_URL = 'https://www.notion.so/profile/integrations'
 const openNotion = (url: string) => void window.studypaw.invoke(IPC.notion.open, url)
 
-/** Connect with your own Notion key: three short steps, no server setup needed. */
-function KeySteps({ error, compact }: { error?: string; compact: boolean }) {
+/** The "Connect Notion" box: what to do, a place to paste the key, and Connect. */
+function ConnectDialog({ open, onClose, error, oneClick }: { open: boolean; onClose: () => void; error?: string; oneClick: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) {
+      d.showModal()
+      // Ready to paste straight away.
+      inputRef.current?.focus()
+    }
+    if (!open && d.open) d.close()
+  }, [open])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -21,45 +34,86 @@ function KeySteps({ error, compact }: { error?: string; compact: boolean }) {
   }
 
   return (
-    <ol className={compact ? 'notion-steps compact' : 'notion-steps'}>
-      <li>
-        <b>Make a key in Notion.</b>{' '}
-        <button type="button" className="link-btn" onClick={() => openNotion(INTEGRATIONS_URL)}>
-          Open Notion integrations
-        </button>
-        , click <b>New integration</b>, name it StudyPaw and save. Copy the <b>Internal Integration Secret</b>.
-      </li>
-      <li>
-        <b>Paste it here.</b>
-        <form className="notion-key" onSubmit={(e) => void submit(e)}>
-          <input
-            type="password"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            placeholder="ntn_…"
-            aria-label="Notion key"
-            autoComplete="off"
-            spellCheck={false}
-          />
+    <dialog ref={ref} className="notion-dialog" aria-labelledby="notion-dialog-title" onClose={onClose} onCancel={onClose}>
+      <form onSubmit={(e) => void submit(e)}>
+        <header className="notion-dialog-head">
+          <NotionLogo />
+          <h3 id="notion-dialog-title">Connect Notion</h3>
+          <button type="button" className="notion-dialog-x" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </header>
+        <p className="notion-dialog-intro">Bring your Notion task lists and to-dos into StudyPaw. It takes about a minute.</p>
+
+        {oneClick && (
+          <>
+            <button type="button" className="btn primary notion-signin" onClick={() => void window.studypaw.invoke(IPC.notion.connect)}>
+              Sign in with Notion
+            </button>
+            <div className="notion-or">or connect with a key</div>
+          </>
+        )}
+
+        <ol className="notion-steps">
+          <li>
+            <button type="button" className="link-btn" onClick={() => openNotion(INTEGRATIONS_URL)}>
+              Open Notion integrations
+            </button>{' '}
+            and click <b>New integration</b>. Name it <b>StudyPaw</b> and save.
+          </li>
+          <li>
+            Copy the <b>Internal Integration Secret</b> and paste it below.
+          </li>
+          <li>
+            In Notion, open your task list or to-do page, click <b>•••</b> → <b>Connections</b> → <b>StudyPaw</b>.
+          </li>
+        </ol>
+
+        <label className="notion-key-label" htmlFor="notion-key">
+          Notion key
+        </label>
+        <input
+          id="notion-key"
+          ref={inputRef}
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder="ntn_…"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {error && <div className="notion-error">{error}</div>}
+        <div className="notion-key-help muted">Stored only on this computer, encrypted.</div>
+
+        <footer className="notion-dialog-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
           <button className="btn primary" disabled={busy || !key.trim()}>
             {busy ? 'Connecting…' : 'Connect'}
           </button>
-        </form>
-        {error && <div className="notion-error">{error}</div>}
-      </li>
-      <li>
-        <b>Share your task pages with it.</b> In Notion, open a task list or a page with to-dos, click <b>•••</b> → <b>Connections</b> → <b>StudyPaw</b>.
-      </li>
-    </ol>
+        </footer>
+      </form>
+    </dialog>
   )
 }
+
+const NotionLogo = () => (
+  <div className="notion-logo" aria-hidden>
+    N
+  </div>
+)
 
 /** Connect Notion in one click; once connected, what was found and Sync / Disconnect. */
 export function NotionCard({ compact = false, hideWhenConnected = false }: { compact?: boolean; hideWhenConnected?: boolean }) {
   const status = useNotion()
   const [confirm, setConfirm] = useState(false)
-  const [useKey, setUseKey] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [showShareHint, setShowShareHint] = useState(false)
+  // Close the box once Notion is connected.
+  useEffect(() => {
+    if (status?.connected) setDialogOpen(false)
+  }, [status?.connected])
   if (!status || (hideWhenConnected && status.connected && !status.error)) return null
 
   const invoke = (channel: IpcChannel) => void window.studypaw.invoke(channel)
@@ -67,7 +121,7 @@ export function NotionCard({ compact = false, hideWhenConnected = false }: { com
   if (status.connecting) {
     return (
       <div className="notion-card">
-        <div className="notion-logo" aria-hidden>N</div>
+        <NotionLogo />
         <div className="notion-main">
           <div className="notion-title">Waiting for Notion…</div>
           <div className="notion-sub">
@@ -82,33 +136,17 @@ export function NotionCard({ compact = false, hideWhenConnected = false }: { com
   }
 
   if (!status.connected) {
-    const keyFlow = status.oneClick !== true || useKey
     return (
-      <div className="notion-card notion-connect">
-        <div className="notion-logo" aria-hidden>N</div>
+      <div className="notion-card">
+        <NotionLogo />
         <div className="notion-main">
-          <div className="notion-title">Bring your tasks from Notion</div>
-          {!compact && !keyFlow && (
-            <div className="notion-sub">
-              Your to-do lists and task databases show up here, and your pup plans your day from them. You choose which pages to share; StudyPaw only reads task titles and notes.
-            </div>
-          )}
-          {keyFlow ? (
-            <KeySteps error={status.error} compact={compact} />
-          ) : (
-            <>
-              {status.error && <div className="notion-error">{status.error}</div>}
-              <button className="link-btn notion-alt" onClick={() => setUseKey(true)}>
-                Connect with a Notion key instead
-              </button>
-            </>
-          )}
+          <div className="notion-title">Notion</div>
+          <div className="notion-sub">Bring in your task lists and to-dos{compact ? '' : ', and your pup plans your day from them'}.</div>
         </div>
-        {!keyFlow && (
-          <button className="btn primary" onClick={() => invoke(IPC.notion.connect)}>
-            Connect Notion
-          </button>
-        )}
+        <button className="btn primary" onClick={() => setDialogOpen(true)}>
+          Connect
+        </button>
+        <ConnectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} error={status.error} oneClick={status.oneClick === true} />
       </div>
     )
   }
