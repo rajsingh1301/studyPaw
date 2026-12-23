@@ -16,6 +16,17 @@ import * as client from './client'
 
 export { quiz, grade } from './client'
 
+/** What the pup says when the AI limit runs out: what still works, and when the rest is back. */
+function sayLimitReached(until: number): void {
+  const at = new Date(until)
+  const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const when = at.toDateString() === new Date().toDateString() ? time : `${time} tomorrow`
+  bus.emit('pet:say', {
+    text: `My AI brain needs a rest until ${when}. 😴\nI'll still watch your block list and today's plan. Break quizzes come back then.`,
+    ms: 10_000
+  })
+}
+
 // ---------- Planner ----------
 
 async function planTask(taskId: string, options?: { force?: boolean }): Promise<AiResult<TaskPlan>> {
@@ -103,4 +114,5 @@ export function initAi(): void {
     setChunkDone(String(taskId), String(chunkId), Boolean(done))
   )
   setUnknownClassifier(classifyWindow)
+  client.onLimitReached(sayLimitReached)
 }

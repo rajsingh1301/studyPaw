@@ -2,7 +2,7 @@ import { BrowserWindow, ipcMain } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc'
 import type { Confidence, QuizQuestion, QuizResult, QuizState } from '@shared/types'
-import { grade, quiz } from '../ai/client'
+import { aiLimitedUntil, grade, quiz } from '../ai/client'
 import { petDisplay } from '../display'
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
@@ -92,6 +92,8 @@ function set(patch: Partial<QuizState>): void {
 
 async function start(sessionId: string): Promise<void> {
   if (state) finish()
+  // The AI limit is used up: no quiz this break (the pup has said when it's back).
+  if (aiLimitedUntil()) return
   const current = await getCurrentTask()
   const parts: string[] = []
   if (current?.chunk) parts.push(`Session goal: ${current.chunk.title} — ${current.chunk.goal}`)

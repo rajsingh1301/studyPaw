@@ -65,6 +65,33 @@ const TIMEOUT_MS = { plan: 75_000, quiz: 75_000, grade: 45_000, classify: 20_000
 
 const fail = (error: AiError): AiResult<never> => ({ ok: false, error })
 
+// ---------- The AI limit ----------
+// When the server says the AI limit is used up (for hours, not a short busy
+// spell), every AI feature waits until it resets instead of asking again and
+// again. Everything else (timer, block/allow lists, today's plan, Notion) carries on.
+
+const LIMIT_MESSAGE = 'The AI limit is used up for now — AI features will work again later.'
+/** How long to wait if the server doesn't say (it normally does). */
+const DEFAULT_LIMIT_WAIT_S = 60 * 60
+let limitedUntil = 0
+const limitListeners: ((until: number) => void)[] = []
+
+/** When the AI can be asked again, or 0 if it can now. */
+export function aiLimitedUntil(): number {
+  return Date.now() < limitedUntil ? limitedUntil : 0
+}
+
+/** Call `fn` when the AI limit is reached (once, not again while it lasts). */
+export function onLimitReached(fn: (until: number) => void): void {
+  limitListeners.push(fn)
+}
+
+function limitReached(retryAfterSeconds: number | undefined): void {
+  const wasLimited = aiLimitedUntil() > 0
+  limitedUntil = Date.now() + (retryAfterSeconds ?? DEFAULT_LIMIT_WAIT_S) * 1000
+  if (!wasLimited) for (const fn of limitListeners) fn(limitedUntil)
+}
+
 export function isConfigured(): boolean {
   return Boolean(config.BACKEND_URL) && Boolean(config.APP_KEY) && config.APP_KEY !== 'REPLACE_WITH_APP_KEY'
 }
@@ -76,6 +103,10 @@ async function post<T>(path: string, body: unknown, schema: z.ZodType<T>, timeou
       message: 'AI features need the StudyPaw backend. Set MAIN_VITE_BACKEND_URL and MAIN_VITE_APP_KEY in app/.env.'
     })
   }
+  // Only AI calls wait out the limit: Notion sign-in uses the same server but no AI.
+  const isAi = path.startsWith('/api/ai/')
+  const waitLeft = isAi ? aiLimitedUntil() - Date.now() : 0
+  if (waitLeft > 0) return fail({ kind: 'rateLimited', message: LIMIT_MESSAGE, retryAfterSeconds: Math.ceil(waitLeft / 1000) })
 
   let res: Response
   try {
@@ -105,9 +136,10 @@ async function post<T>(path: string, body: unknown, schema: z.ZodType<T>, timeou
     const retry = apiError?.retryAfterSeconds ?? (Number(res.headers.get('retry-after')) || undefined)
     if (res.status === 429) {
       if (apiError?.code === 'ai_quota' || apiError?.code === 'daily_limit' || (retry ?? 0) > 3600) {
+        if (isAi) limitReached(retry)
         return fail({
           kind: 'rateLimited',
-          message: 'The AI limit is used up for now — AI features will work again later.',
+          message: LIMIT_MESSAGE,
           ...(retry ? { retryAfterSeconds: retry } : {})
         })
       }
