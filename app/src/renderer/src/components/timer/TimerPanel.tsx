@@ -24,8 +24,8 @@ export function TimerPanel() {
 
   const { phase } = timer
   const idle = phase === 'idle'
-  // Test mode applies when the timer starts; while idle, preview its 1-minute length.
-  const shownMs = idle && testMode ? 60_000 : timer.remainingMs
+  // Demo mode applies when the timer starts; while idle, preview its 30-second study.
+  const shownMs = idle && testMode ? 30_000 : timer.remainingMs
   const call = (channel: Parameters<typeof window.studypaw.invoke>[0], arg?: unknown) =>
     void window.studypaw.invoke(channel, arg)
 
@@ -68,7 +68,7 @@ export function TimerPanel() {
           disabled={!idle}
           onChange={(e) => setTestMode(e.target.checked)}
         />
-        Test mode (every phase is 1 minute)
+        Demo mode (30-second study, fast pup, no XP)
       </label>
     </div>
   )

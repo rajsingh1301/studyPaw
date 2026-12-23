@@ -14,12 +14,14 @@ import { TimerEngine, type PhaseChange, type RunningPhase, type TimerDurations }
 
 /** Argument of the timer:start IPC call. */
 export interface StartOptions {
-  /** Every phase lasts 1 minute — for trying the app out quickly. */
+  /** Demo mode: 30-second study, 1-minute breaks, a fast pup; earns no XP or streak. */
   testMode?: boolean
 }
 
 const MINUTE = 60_000
-const TEST_MODE_MS = MINUTE
+/** Demo mode (the "test mode" flag): short phases so the whole story fits in a couple of minutes. */
+export const DEMO_STUDY_MS = 30_000
+const DEMO_BREAK_MS = 60_000
 
 let engine: TimerEngine | null = null
 let testMode = false
@@ -29,9 +31,9 @@ let sessionId: string = randomUUID()
 function durationsFrom(settings: Settings): TimerDurations {
   const t = settings.timer
   return {
-    studyMs: testMode ? TEST_MODE_MS : t.studyMinutes * MINUTE,
-    breakMs: testMode ? TEST_MODE_MS : t.breakMinutes * MINUTE,
-    longBreakMs: testMode ? TEST_MODE_MS : t.longBreakMinutes * MINUTE,
+    studyMs: testMode ? DEMO_STUDY_MS : t.studyMinutes * MINUTE,
+    breakMs: testMode ? DEMO_BREAK_MS : t.breakMinutes * MINUTE,
+    longBreakMs: testMode ? DEMO_BREAK_MS : t.longBreakMinutes * MINUTE,
     sessionsBeforeLongBreak: t.sessionsBeforeLongBreak
   }
 }
@@ -65,7 +67,7 @@ export function getTimerState(): TimerState {
   return engine?.getState() ?? { phase: 'idle', remainingMs: 0, sessionNumber: 1 }
 }
 
-/** True while a 1-minute test run is going (it must not count toward XP, streak or the weekly view). */
+/** True during a demo-mode run (it must not count toward XP, streak or the weekly view). */
 export function isTestMode(): boolean {
   return testMode
 }
@@ -199,7 +201,7 @@ export function initTimer(): void {
   ipcMain.handle(IPC.timer.skip, () => (engine?.skip(), getTimerState()))
   ipcMain.handle(IPC.timer.reset, () => {
     engine?.stop()
-    // Test mode only lasts for one run; back to the real lengths when stopped.
+    // Demo mode only lasts for one run; back to the real lengths when stopped.
     testMode = false
     engine?.setDurations(durationsFrom(getSettings()))
     return getTimerState()

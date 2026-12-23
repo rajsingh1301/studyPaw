@@ -49,7 +49,7 @@ Practice testing and distributed practice are the two techniques rated "high uti
 
 ## Features
 
-1. **Custom Pomodoro timer:** study, break and long-break lengths, sessions before a long break, and a 1-minute test mode for demos.
+1. **Custom Pomodoro timer:** study, break and long-break lengths, sessions before a long break, and a **Demo mode** (30-second study, the whole escalation in 8 seconds, quiz right after) for showing it off.
 2. **Pet overlay:** an original SVG/CSS dog in a screen corner. It is transparent, always on top and click-through, so it never blocks your clicks. Moods: idle, happy, watching, suspicious, frowning, growling, barking and sleeping. It sleeps during breaks and when the timer is paused.
 3. **Distraction detection:** the active window title is read once a second and checked against an allowlist and a blocklist. Ambiguous sites (YouTube, Reddit) and unknown windows are classified by AI from the title alone, and each title is asked about only once per session.
 4. **Escalation:** during study the pup goes suspicious (5 s), frowning (10 s), growling (15 s), then barks (20 s) and keeps barking every 10 s. It calms down step by step when you return. Every timing is adjustable.
@@ -123,7 +123,7 @@ The installers are unsigned:
 
 ## 3-minute demo
 
-1. **Home (20 s):** show the timer, the pup's level and streak, and the accessories. Turn on **Test mode** so every phase lasts 1 minute.
+1. **Home (20 s):** show the timer, the pup's level and streak, and the accessories. Turn on **Demo mode**: 30-second study, 1-minute break, and the pup escalates in 8 seconds.
 2. **Plan (30 s):** in Tasks, add "Revise dynamic programming" with a few notes and click **Plan** to see the AI chunks with session estimates. Set the task as current and pick a chunk as the session goal.
 3. **Study and get caught (60 s):**
    - Press **Start**. Open your notes or VS Code: the pup stays calm.

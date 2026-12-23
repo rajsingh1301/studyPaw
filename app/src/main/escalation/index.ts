@@ -7,7 +7,8 @@ import { bus } from '../eventBus'
 import { saveDistraction } from '../report/distractionLog'
 import { saveOverride } from '../report/overrideLog'
 import { getSettings } from '../settings/store'
-import { getSessionId, getTimerState } from '../timer'
+import type { Settings } from '@shared/settings'
+import { getSessionId, getTimerState, isTestMode } from '../timer'
 import { EscalationEngine } from './engine'
 
 // Wires the escalation state machine to the timer, detection and the pet.
@@ -15,6 +16,18 @@ import { EscalationEngine } from './engine'
 //   out: pet:mood, distraction:started/ended (bus), distraction:event (IPC), distraction log
 
 let engine: EscalationEngine | null = null
+
+/** Demo mode: the whole escalation in 8 seconds, so it fits a 30-second session on stage. */
+const DEMO_ESCALATION: Settings['escalation'] = {
+  suspiciousAfterSec: 2,
+  frowningAfterSec: 4,
+  growlingAfterSec: 6,
+  barkingAfterSec: 8,
+  barkRepeatSec: 5,
+  calmStepSec: 1,
+  focusWagMinutes: 0
+}
+const escalationConfig = () => (isTestMode() ? DEMO_ESCALATION : getSettings().escalation)
 
 function send(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
@@ -73,9 +86,13 @@ export function initEscalation(): void {
     }
   })
 
-  bus.on('timer:phaseChanged', ({ from, to, sessionId }) => engine?.setPhase(to, sessionId, from))
+  bus.on('timer:phaseChanged', ({ from, to, sessionId }) => {
+    // A new run may switch between demo and normal timings.
+    if (to === 'study' && from !== 'paused') engine?.setConfig(escalationConfig())
+    engine?.setPhase(to, sessionId, from)
+  })
   bus.on('detection:classified', (cw) => engine?.onClassified(cw))
-  bus.on('settings:changed', (s) => engine?.setConfig(s.escalation))
+  bus.on('settings:changed', () => engine?.setConfig(escalationConfig()))
 
   ipcMain.handle(IPC.pet.allowCurrent, () => allowCurrentForStudy())
 
