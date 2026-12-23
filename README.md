@@ -14,6 +14,10 @@ Windows first, macOS supported. Electron + React + TypeScript app with a small V
   <img src="docs/screenshots/pet-barking.png" width="140" alt="The StudyPaw pup, barking WOOF!">
 </p>
 
+| **Knowledge garden** (Learning tab) | |
+|---|---|
+| ![Learning tab: every quiz topic as a plant, from needs review to mastered](docs/screenshots/garden.png) | Every topic the break quiz has asked about grows from 🥀 *needs review* to 🌳 *mastered*; 🌸 marks a topic learned from a mistake. The tiles show quiz accuracy and how often you're right when you say you're certain. |
+
 | Home | Weekly report |
 |---|---|
 | ![Home: Pomodoro timer, current task, pet level, streak and accessories](docs/screenshots/home.png) | ![This week: streak, focused hours, focus score, charts and top distracting sites](docs/screenshots/week.png) |
@@ -57,10 +61,11 @@ Practice testing and distributed practice are the two techniques rated "high uti
 6. **Tasks, and Notion in one click:** a local task list with a current task and a session goal. **Connect Notion** opens Notion's own consent page; pick your task databases or pages with to-do checkboxes, and they appear in StudyPaw (synced every 10 minutes). Ticking one done in StudyPaw ticks it in Notion. Setup for whoever runs the backend: [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md).
 7. **AI planner and "Plan my day":** splits a task into Pomodoro-sized chunks to tick off, and plans the day across *all* open tasks (Notion too): what to do first, how many sessions each, and for every task **where to stay on screen and what to avoid**. When a session starts the pup says it in a speech bubble ("✅ Stay on: LeetCode, VS Code · 🚫 Avoid: Instagram"), detection treats those places as focus or distraction for that task, and when it barks it reminds you where to go back to.
 8. **Break quiz:** 1–2 questions per break (multiple choice or short answer, which the AI grades), a "how sure?" rating before each answer, explanations for wrong answers, weak topics saved and brought back as review questions until mastered.
-9. **Reports:** a session report and a weekly view with focus score, timeline, top sites, overrides, tasks done, quiz results and streak. Charts have a table view.
+9. **Reports:** the pup's **report card** right after each break quiz (focus ring, distractions, answers, streak, XP, paw confetti for a great session); a session report and a weekly view with focus score, timeline, top sites, overrides, tasks done, quiz results and streak (charts have a table view); a **Learning tab, your knowledge garden**: every quiz topic as a plant (🥀 needs review, 🌱 growing, 🌸 learned from a mistake, 🌳 mastered) with how often you're right when you're certain; and **Share my week**, a picture card of your week with your pup, copied or saved as PNG.
 10. **Streaks and rewards:** XP for focused minutes, full sessions and correct answers. Levels unlock a hat, scarf, glasses and bowtie. The streak counts days with at least one full study session.
 
 Also included:
+- **Smart allowlist:** mark the same site "for study" in two sessions and the pup offers to always allow it (never YouTube or Reddit as a whole)
 - adjustable bark volume, plus a visual-only mode with no sound
 - a tray menu (start, pause, "This is for study", show pet)
 - a pause when the laptop sleeps or the screen locks
@@ -132,7 +137,7 @@ The installers are unsigned:
    - Open a YouTube lecture and show the AI marks it as study. If it doesn't, press **This is for study**.
 4. **Break quiz (50 s), the heart of it:** when the study minute ends, the pup sleeps and the quiz pops up with a question about dynamic programming. Pick **Certain**, then answer wrong on purpose: show the explanation, the "you were sure" note and the weak topic it saved (counted double). Say why: a confident mistake, once corrected, sticks best.
 5. **The loop closes (20 s):** start another short session and skip to the break: the second question is a 🔁 **Review** of the topic you missed. Answer it right and the topic counts down.
-6. **Report (20 s):** focus score, the distraction timeline with the Instagram visit, the **Confidence** tile (sure & right / sure & wrong / lucky guesses), weak topics, and the weekly view with the streak.
+6. **Report (30 s):** the pup's report card after the quiz, then Report: the distraction timeline with the Instagram visit, the **Confidence** tile, the **Learning 🌱** knowledge garden, and **Share my week** (copy the card and paste it into a chat).
 
 ## How it's built
 
