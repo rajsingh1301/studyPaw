@@ -96,6 +96,14 @@ export function setTaskFocus(guide: FocusGuide | null): void {
   taskFocus = guide ? { stayOn: [...guide.stayOn], avoid: [...guide.avoid] } : { stayOn: [], avoid: [] }
 }
 
+/**
+ * The current task changed: AI verdicts were given for the old task ("a physics
+ * lecture is study" stops being true when the task is DP), so ask again.
+ */
+export function forgetAiVerdicts(): void {
+  aiCache.clear()
+}
+
 // ---------- Classification ----------
 
 export function classify(win: WindowInfo, ownProcess = false): ClassifiedWindow {

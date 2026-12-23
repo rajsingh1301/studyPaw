@@ -1,11 +1,11 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { Agenda, AgendaItem, AiResult, FocusGuide, Task } from '@shared/types'
-import { setTaskFocus } from '../detection'
+import { forgetAiVerdicts, setTaskFocus } from '../detection'
 import { bus } from '../eventBus'
 import { getSettings } from '../settings/store'
 import { dataPath, readJson, writeJson } from '../storage/jsonFile'
-import { getCurrentTask, listTasks } from '../tasks'
+import { getCurrent, getCurrentTask, listTasks } from '../tasks'
 import { localDate } from '../util/date'
 import * as client from './client'
 
@@ -135,7 +135,13 @@ export function initAgenda(): void {
   agenda = load()
   void applyCurrentFocus()
 
-  bus.on('tasks:current', () => void applyCurrentFocus())
+  let lastTaskId = getCurrent().taskId
+  bus.on('tasks:current', ({ taskId }) => {
+    // A new part of the same task keeps the verdicts; a different task does not.
+    if (taskId !== lastTaskId) forgetAiVerdicts()
+    lastTaskId = taskId
+    void applyCurrentFocus()
+  })
   bus.on('timer:phaseChanged', ({ from, to }) => {
     if (to === 'study' && from !== 'paused') void applyCurrentFocus().then(announceSession)
   })
